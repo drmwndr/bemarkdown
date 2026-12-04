@@ -145,8 +145,12 @@ App::AboutRequested()
 	copyright << " BeMarkDown authors\n"
 		<< B_TRANSLATE("Made with help from Claude");
 	about->AddExtraInfo(copyright.String());
-	about->AddExtraInfo(B_TRANSLATE("Free software, distributed under the "
-		"terms of the GNU General Public License, version 3."));
+
+	// The license name lives in Constants.h (kAppLicense).
+	BString license(B_TRANSLATE("Free software, distributed under the "
+		"terms of the %license%."));
+	license.ReplaceFirst("%license%", kAppLicense);
+	about->AddExtraInfo(license.String());
 
 	const char* website[] = {
 		kAppWebsite,
