@@ -624,6 +624,14 @@ MainWindow::_SaveAs()
 	else
 		name.SetToFormat("%s.md", B_TRANSLATE("Untitled"));
 	fSavePanel->SetSaveText(name.String());
+
+	// Over this window, and always fully on screen.
+	BWindow* panel = fSavePanel->Window();
+	if (panel->Lock()) {
+		panel->CenterIn(Frame());
+		panel->MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
+		panel->Unlock();
+	}
 	fSavePanel->Show();
 }
 

@@ -237,6 +237,27 @@ App::_ShowOpenPanel()
 	if (fOpenPanel == NULL)
 		fOpenPanel = new BFilePanel(B_OPEN_PANEL);
 
+	// Open the panel over the active document window, or in the middle of
+	// the screen, and always fully on screen.
+	BWindow* panel = fOpenPanel->Window();
+	if (panel->Lock()) {
+		BRect frame;
+		bool found = false;
+		for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
+			if (dynamic_cast<MainWindow*>(window) != NULL
+				&& window->IsActive()) {
+				frame = window->Frame();
+				found = true;
+				break;
+			}
+		}
+		if (found)
+			panel->CenterIn(frame);
+		else
+			panel->CenterOnScreen();
+		panel->MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
+		panel->Unlock();
+	}
 	fOpenPanel->Show();
 }
 
