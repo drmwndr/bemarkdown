@@ -20,6 +20,16 @@ struct RenderedRun {
 };
 
 
+// An image of the document. In the text it is a line holding one space at
+// offset, followed by the image description "[...]" up to fallbackEnd,
+// shown when the image can't be loaded. The preview keeps one of the two.
+struct RenderedImage {
+	int32_t		offset;
+	int32_t		fallbackEnd;
+	std::string	source;
+};
+
+
 // Markdown rendered as plain text plus style runs, ready to be shown in a
 // styled BTextView: the Markdown symbols are gone, lists get bullets and
 // numbers, quotes get a bar, tables are aligned, and every stretch of text
@@ -28,6 +38,7 @@ struct RenderedRun {
 struct RenderedMarkdown {
 	std::string					text;
 	std::vector<RenderedRun>	runs;
+	std::vector<RenderedImage>	images;
 };
 
 

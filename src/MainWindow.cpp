@@ -26,6 +26,7 @@
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
+#include <Path.h>
 #include <Resources.h>
 #include <Roster.h>
 #include <ScrollView.h>
@@ -917,6 +918,16 @@ MainWindow::_UpdateTitle()
 		SetTitle(fRef.name);
 	else
 		SetTitle(B_TRANSLATE("Untitled"));
+
+	// Images with relative paths are found next to the document.
+	BPath directory;
+	if (fHasRef) {
+		BPath path(&fRef);
+		if (path.InitCheck() == B_OK)
+			path.GetParent(&directory);
+	}
+	fPreview->SetBaseDirectory(directory.InitCheck() == B_OK
+		? directory.Path() : "");
 }
 
 
