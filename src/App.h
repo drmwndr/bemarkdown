@@ -7,6 +7,7 @@
 
 
 #include <Application.h>
+#include <Messenger.h>
 #include <Rect.h>
 
 #include "Settings.h"
@@ -43,6 +44,7 @@ private:
 			BFilePanel*			fOpenPanel;
 			BRect				fNextWindowFrame;
 			int32				fWindowCount;
+			BMessenger			fAboutWindow;
 };
 
 

@@ -12,6 +12,12 @@
 static const char* const kAppSignature = "application/x-vnd.BeMarkDown";
 static const char* const kAppName = "BeMarkDown";
 static const char* const kMarkdownMimeType = "text/markdown";
+static const char* const kAppWebsite = "https://github.com/drmwndr/bemarkdown";
+static const char* const kAppAuthor = "drmwndr (Francisco Malheiros)";
+// License shown in the About window. To change the license, edit only
+// this line (the license name is not translated).
+static const char* const kAppLicense = "GNU General Public License, version 3";
+static const int32 kFirstCopyrightYear = 2026;
 
 
 // Message codes shared between the application and its windows.

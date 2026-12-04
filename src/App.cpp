@@ -11,10 +11,14 @@
 #include <Catalog.h>
 #include <Entry.h>
 #include <FilePanel.h>
+#include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <MimeType.h>
 #include <Path.h>
 #include <Roster.h>
+#include <String.h>
+
+#include <time.h>
 
 #include <string.h>
 #include <strings.h>
@@ -138,10 +142,49 @@ App::MessageReceived(BMessage* message)
 void
 App::AboutRequested()
 {
+	// Only one About window at a time: if it is already open, bring it
+	// to the front instead of opening another one.
+	if (fAboutWindow.IsValid()) {
+		BMessage activate(B_SET_PROPERTY);
+		activate.AddSpecifier("Active");
+		activate.AddBool("data", true);
+		if (fAboutWindow.SendMessage(&activate) == B_OK)
+			return;
+	}
+
 	BAboutWindow* about = new BAboutWindow(kAppName, kAppSignature);
 	about->AddDescription(B_TRANSLATE(
 		"A Markdown editor for Haiku, inspired by the design of BeOS."));
-	about->AddCopyright(2026, "BeMarkDown authors");
+
+	BString author(B_TRANSLATE("Authored by: %author%"));
+	author.ReplaceFirst("%author%", kAppAuthor);
+	about->AddExtraInfo(author.String());
+
+	// BAboutWindow::AddCopyright() always ends with "All Rights Reserved.",
+	// which does not fit a GPL program, so the copyright is written here.
+	BString copyright;
+	copyright << B_UTF8_COPYRIGHT " " << kFirstCopyrightYear;
+	time_t now = time(NULL);
+	struct tm* local = localtime(&now);
+	if (local != NULL && local->tm_year + 1900 > kFirstCopyrightYear)
+		copyright << "-" << local->tm_year + 1900;
+	copyright << " BeMarkDown authors\n"
+		<< B_TRANSLATE("Made with help from Claude");
+	about->AddExtraInfo(copyright.String());
+
+	// The license name lives in Constants.h (kAppLicense).
+	BString license(B_TRANSLATE("Free software, distributed under the "
+		"terms of the %license%."));
+	license.ReplaceFirst("%license%", kAppLicense);
+	about->AddExtraInfo(license.String());
+
+	const char* website[] = {
+		kAppWebsite,
+		NULL
+	};
+	about->AddText(B_TRANSLATE("Source code and bug reports:"), website);
+
+	fAboutWindow = BMessenger(about);
 	about->Show();
 }
 
