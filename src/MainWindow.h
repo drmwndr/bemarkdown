@@ -48,6 +48,7 @@ private:
 			status_t			_Load(const entry_ref& ref);
 			bool				_ConfirmFileSize(const entry_ref& ref,
 									off_t size);
+			int32				_AskEncoding(const entry_ref& ref);
 			status_t			_Save();
 			void				_SaveAs();
 			void				_UpdateTitle();

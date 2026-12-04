@@ -43,6 +43,7 @@
 #include "MarkdownTextView.h"
 #include "SafeSave.h"
 #include "TableDialog.h"
+#include "TextEncoding.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -655,12 +656,36 @@ MainWindow::_Load(const entry_ref& ref)
 		return bytesRead;
 	}
 
-	fTextView->SetText(buffer, bytesRead);
+	// The editor works in UTF-8. Text in another encoding, broken bytes
+	// and null characters are fixed first, with the user's consent when
+	// the text changes visibly.
+	bool hasNull = false;
+	bool changed = false;
+	std::string fixed;
+	if (!is_valid_utf8(buffer, bytesRead, hasNull)) {
+		int32 choice = _AskEncoding(ref);
+		if (choice == 0) {
+			free(buffer);
+			return B_CANCELED;
+		}
+		fixed = choice == 2 ? windows1252_to_utf8(buffer, bytesRead)
+			: sanitize_utf8(buffer, bytesRead);
+		changed = true;
+	} else if (hasNull) {
+		fixed = sanitize_utf8(buffer, bytesRead);
+		changed = true;
+	}
+
+	if (changed)
+		fTextView->SetText(fixed.data(), fixed.size());
+	else
+		fTextView->SetText(buffer, bytesRead);
 	free(buffer);
 
 	fRef = ref;
 	fHasRef = true;
-	fTextView->SetModified(false);
+	// A fixed text differs from the file: saving writes it in UTF-8.
+	fTextView->SetModified(changed);
 	_UpdateTitle();
 
 	be_roster->AddToRecentDocuments(&fRef, kAppSignature);
@@ -704,6 +729,27 @@ MainWindow::_ConfirmFileSize(const entry_ref& ref, off_t size)
 		B_TRANSLATE("Open"), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	return alert->Go() == 1;
+}
+
+
+// Asks what to do with a file that is not in UTF-8. Returns 0 to cancel,
+// 1 to open it as it is and 2 to convert it from Windows-1252.
+int32
+MainWindow::_AskEncoding(const entry_ref& ref)
+{
+	BString text(B_TRANSLATE("\"%name%\" is not in UTF-8, the text encoding "
+		"BeMarkDown uses. It was probably written in an older encoding.\n\n"
+		"Convert it from Western (Windows-1252, Latin-1)? Accented letters "
+		"are then shown correctly, and the file is saved in UTF-8.\n\n"
+		"Opened as it is, the characters that can't be read are shown as "
+		"�."));
+	text.ReplaceFirst("%name%", ref.name);
+
+	BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("Cancel"),
+		B_TRANSLATE("Open as it is"), B_TRANSLATE("Convert"),
+		B_WIDTH_AS_USUAL, B_OFFSET_SPACING, B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	return alert->Go();
 }
 
 

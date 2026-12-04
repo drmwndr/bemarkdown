@@ -1,4 +1,4 @@
-1	French	application/x-vnd.BeMarkDown	2835888747
+1	French	application/x-vnd.BeMarkDown	3417790215
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
 Authored by: %author%	App		Créé par : %author%
 Made with help from Claude	App		Réalisé avec l'aide de Claude
@@ -60,6 +60,9 @@ OK	MainWindow		OK
 \"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" est trop volumineux pour être ouvert (%size% Mo). BeMarkDown ouvre les fichiers jusqu'à %limit% Mo.
 \"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" est un fichier volumineux (%size% Mo). La modification peut être lente.\n\nL'ouvrir quand même ?
 Open	MainWindow		Ouvrir
+\"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		\"%name%\" n'est pas en UTF-8, l'encodage de texte utilisé par BeMarkDown. Il a probablement été écrit dans un encodage plus ancien.\n\nLe convertir depuis l'encodage occidental (Windows-1252, Latin-1) ? Les lettres accentuées s'affichent alors correctement, et le fichier est enregistré en UTF-8.\n\nOuvert tel quel, les caractères illisibles s'affichent sous la forme �.
+Open as it is	MainWindow		Ouvrir tel quel
+Convert	MainWindow		Convertir
 Insert table	TableDialog		Insérer un tableau
 Choose the size	TableDialog		Choisissez la taille
 Columns:	TableDialog		Colonnes :

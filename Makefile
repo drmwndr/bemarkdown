@@ -21,6 +21,7 @@ SRCS = \
 	src/SafeSave.cpp \
 	src/Settings.cpp \
 	src/TableDialog.cpp \
+	src/TextEncoding.cpp \
 	src/md4c/md4c.c
 
 RDEFS = BeMarkDown.rdef
