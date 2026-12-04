@@ -27,7 +27,7 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   with the editor; rendering uses [md4c](https://github.com/mity/md4c)
   (GitHub flavored Markdown: tables, task lists, strikethrough, autolinks)
 - syntax highlighting of code blocks (```` ```python ````), in the editor and
-  in the preview: C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML,
+  in the preview: C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML, SQL,
   HTML/XML, CSS, Ruby, Rust, PHP, x86 assembly, Mermaid, and the Haiku
   formats Jamfile, `.rdef` and HaikuPorts recipes
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
@@ -82,7 +82,7 @@ da fonte de exibição (monoespaçada, serifada ou sem serifa), opção de ver a
 formatação enquanto edita (Exibir > Mostrar formatação), com os símbolos do
 Markdown escondidos fora da linha em edição, tela dividida com o Markdown
 renderizado ao lado (Exibir > Mostrar visualização), realce de sintaxe nos
-blocos de código (C/C++, Python, shell, JavaScript, JSON, YAML, HTML, CSS, Ruby,
+blocos de código (C/C++, Python, shell, JavaScript, JSON, YAML, SQL, HTML, CSS, Ruby,
 Rust, PHP, assembly, Mermaid, Jamfile, `.rdef` e receitas do HaikuPorts), abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
 inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
