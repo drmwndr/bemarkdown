@@ -1,4 +1,4 @@
-1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	490543243
+1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	158053944
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Um editor de Markdown para o Haiku, inspirado no design do BeOS.
 Authored by: %author%	App		Criado por: %author%
 Made with help from Claude	App		Feito com ajuda do Claude
@@ -67,3 +67,4 @@ Code block in a language	MainWindow		Bloco de código em uma linguagem
 No languages found	MainWindow		Nenhuma linguagem encontrada
 Increase indent	MainWindow		Aumentar recuo
 Decrease indent	MainWindow		Diminuir recuo
+Show outline	MainWindow		Mostrar sumário
