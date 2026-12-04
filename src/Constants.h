@@ -13,6 +13,7 @@ static const char* const kAppSignature = "application/x-vnd.BeMarkDown";
 static const char* const kAppName = "BeMarkDown";
 static const char* const kMarkdownMimeType = "text/markdown";
 static const char* const kAppWebsite = "https://github.com/drmwndr/bemarkdown";
+static const char* const kAppAuthor = "drmwndr (Francisco Malheiros)";
 static const int32 kFirstCopyrightYear = 2026;
 
 
