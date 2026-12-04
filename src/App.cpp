@@ -30,6 +30,7 @@
 #include "CodeLanguages.h"
 #include "Constants.h"
 #include "MainWindow.h"
+#include "PreferencesWindow.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -100,6 +101,10 @@ App::MessageReceived(BMessage* message)
 
 		case kMsgOpenDocument:
 			_ShowOpenPanel();
+			break;
+
+		case kMsgShowPreferences:
+			_ShowPreferences();
 			break;
 
 		case kMsgWindowClosed:
@@ -352,6 +357,7 @@ App::_SetLanguage(const char* language)
 
 	fSettings.SetLanguage(language);
 	fSettings.Save();
+	_BroadcastSettings();
 
 	// Menus and windows are built with the current language, so the change
 	// is only visible after a restart.
@@ -397,7 +403,8 @@ void
 App::_BroadcastSettings()
 {
 	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
-		if (dynamic_cast<MainWindow*>(window) != NULL)
+		if (dynamic_cast<MainWindow*>(window) != NULL
+			|| dynamic_cast<PreferencesWindow*>(window) != NULL)
 			window->PostMessage(kMsgSettingsChanged);
 	}
 }
@@ -445,6 +452,34 @@ App::_ShowOpenPanel()
 		panel->Unlock();
 	}
 	fOpenPanel->Show();
+}
+
+
+// Only one Preferences window: if it is already open, bring it to the
+// front instead of opening another one.
+void
+App::_ShowPreferences()
+{
+	if (fPreferencesWindow.IsValid()) {
+		BMessage activate(B_SET_PROPERTY);
+		activate.AddSpecifier("Active");
+		activate.AddBool("data", true);
+		if (fPreferencesWindow.SendMessage(&activate) == B_OK)
+			return;
+	}
+
+	// Open it over the active document window.
+	BRect frame = BScreen().Frame();
+	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
+		if (dynamic_cast<MainWindow*>(window) != NULL && window->IsActive()) {
+			frame = window->Frame();
+			break;
+		}
+	}
+
+	PreferencesWindow* window = new PreferencesWindow(frame);
+	fPreferencesWindow = BMessenger(window);
+	window->Show();
 }
 
 

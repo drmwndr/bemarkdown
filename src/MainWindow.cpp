@@ -56,27 +56,12 @@
 #define B_TRANSLATION_CONTEXT "MainWindow"
 
 
-// Languages offered in the Language menu. Each language is shown in its own
-// name, so people can find theirs even when the interface is in another one.
-// To add a language: add a line here and a locales/<code>.catkeys file.
-struct LanguageEntry {
-	const char*	code;
-	const char*	name;
-};
-
-static const LanguageEntry kLanguages[] = {
-	{ "en",		"English" },
-	{ "es",		"Español" },
-	{ "fr",		"Français" },
-	{ "pt_BR",	"Português (Brasil)" },
-};
-
-
 MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	:
 	BWindow(frame, B_TRANSLATE("Untitled"), B_DOCUMENT_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fFontMenu(NULL),
+	fLanguageMenu(NULL),
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
 	fShowPreviewItem(NULL),
@@ -425,6 +410,11 @@ MainWindow::_BuildMenuBar()
 		new BMessage(kMsgSaveAs), 'S', B_SHIFT_KEY));
 
 	menu->AddSeparatorItem();
+	item = new BMenuItem(B_TRANSLATE("Preferences…"),
+		new BMessage(kMsgShowPreferences), ',');
+	item->SetTarget(be_app);
+	menu->AddItem(item);
+
 	item = new BMenuItem(B_TRANSLATE("About BeMarkDown"),
 		new BMessage(B_ABOUT_REQUESTED));
 	item->SetTarget(be_app);
@@ -477,6 +467,7 @@ MainWindow::_BuildMenuBar()
 	// Language
 	menu = new BMenu(B_TRANSLATE("Language"));
 	menu->SetRadioMode(true);
+	fLanguageMenu = menu;
 
 	const BString& current
 		= static_cast<App*>(be_app)->AppSettings().Language();
@@ -637,6 +628,15 @@ MainWindow::_ApplySettings()
 		// Only meaningful while the formatting is shown.
 		fHideMarkersItem->SetMarked(settings.HideMarkers());
 		fHideMarkersItem->SetEnabled(settings.ShowFormatting());
+	}
+
+	// The language may have been chosen in the Preferences window.
+	for (int32 i = 0; fLanguageMenu != NULL
+			&& (item = fLanguageMenu->ItemAt(i)) != NULL; i++) {
+		BMessage* message = item->Message();
+		if (message != NULL)
+			item->SetMarked(settings.Language() == message->GetString(
+				"language", ""));
 	}
 }
 
