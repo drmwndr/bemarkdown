@@ -681,6 +681,7 @@ MainWindow::_BuildToolBar()
 	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
 		B_TRANSLATE("Strikethrough"));
 	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
+	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
 	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
 	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
 		B_TRANSLATE("Code block in a language"));
@@ -692,10 +693,9 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Numbered list"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
+	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
 	_AddToolButton(layout, "rule", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
-	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;
