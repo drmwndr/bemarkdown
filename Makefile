@@ -13,6 +13,8 @@ SRCS = \
 	src/App.cpp \
 	src/EditorFont.cpp \
 	src/MainWindow.cpp \
+	src/MarkdownHighlighter.cpp \
+	src/MarkdownSyntax.cpp \
 	src/MarkdownTextView.cpp \
 	src/Settings.cpp
 

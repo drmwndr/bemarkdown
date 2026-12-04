@@ -29,7 +29,9 @@ settings_path(BPath& path)
 
 Settings::Settings()
 	:
-	fEditorFont(kEditorFontMonospaced)
+	fEditorFont(kEditorFontMonospaced),
+	fShowFormatting(false),
+	fHideMarkers(true)
 {
 }
 
@@ -54,6 +56,8 @@ Settings::Load()
 
 	fLanguage = archive.GetString("language", "");
 	SetEditorFont(archive.GetInt32("editor font", kEditorFontMonospaced));
+	fShowFormatting = archive.GetBool("show formatting", false);
+	fHideMarkers = archive.GetBool("hide markers", true);
 	return B_OK;
 }
 
@@ -69,6 +73,8 @@ Settings::Save() const
 	BMessage archive;
 	archive.AddString("language", fLanguage);
 	archive.AddInt32("editor font", fEditorFont);
+	archive.AddBool("show formatting", fShowFormatting);
+	archive.AddBool("hide markers", fHideMarkers);
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
 	status = file.InitCheck();
