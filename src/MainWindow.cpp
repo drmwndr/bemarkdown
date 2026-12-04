@@ -23,6 +23,7 @@
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
+#include <Path.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
@@ -40,6 +41,7 @@
 #include "EditorFont.h"
 #include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
+#include "SafeSave.h"
 #include "TableDialog.h"
 
 
@@ -685,25 +687,19 @@ MainWindow::_Save()
 		return B_OK;
 	}
 
-	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-	status_t status = file.InitCheck();
+	// The file is written safely: until the new text is completely on the
+	// disk, the old file stays as it was. It is also marked as Markdown, so
+	// Tracker shows the right icon and opens it with BeMarkDown.
+	BPath path(&fRef);
+	status_t status = path.InitCheck();
 	if (status == B_OK) {
-		ssize_t written = file.Write(fTextView->Text(),
-			fTextView->TextLength());
-		if (written < 0)
-			status = written;
-		else if (written != fTextView->TextLength())
-			status = B_IO_ERROR;
+		status = save_file_safely(path.Path(), fTextView->Text(),
+			fTextView->TextLength(), kMarkdownMimeType);
 	}
 	if (status != B_OK) {
 		_ShowError(B_TRANSLATE("Could not save the file."), status);
 		return status;
 	}
-
-	// Mark the file as Markdown, so Tracker shows the right icon and opens
-	// it with BeMarkDown.
-	BNodeInfo nodeInfo(&file);
-	nodeInfo.SetType(kMarkdownMimeType);
 
 	fTextView->SetModified(false);
 	_UpdateTitle();
