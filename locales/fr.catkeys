@@ -62,3 +62,4 @@ Choose the size	TableDialog		Choisissez la taille
 Columns:	TableDialog		Colonnes :
 Rows:	TableDialog		Lignes :
 Insert	TableDialog		Insérer
+Open	MainWindow		Ouvrir

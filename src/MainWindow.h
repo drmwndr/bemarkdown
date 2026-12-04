@@ -42,9 +42,9 @@ private:
 			void				_UpdateStatus();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
-									const char* label, uint32 command,
+									const char* iconName, uint32 command,
 									const char* toolTip,
-									const BFont* font = NULL);
+									BHandler* target = NULL);
 			status_t			_Load(const entry_ref& ref);
 			status_t			_Save();
 			void				_SaveAs();

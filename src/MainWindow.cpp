@@ -8,6 +8,7 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Bitmap.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <ControlLook.h>
@@ -17,12 +18,14 @@
 #include <Font.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
+#include <IconUtils.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
+#include <Resources.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
@@ -563,8 +566,9 @@ MainWindow::_ApplySettings()
 }
 
 
-// The toolbar uses short text labels drawn with the style they apply, in
-// the spirit of the BeOS editors. Each button has a tooltip.
+// The toolbar buttons show vector icons in the style of classic BeOS
+// icons. The icons are drawn by artwork/make_toolbar_icons.py and stored in
+// the application's resources. Each button has a tooltip.
 BView*
 MainWindow::_BuildToolBar()
 {
@@ -572,67 +576,85 @@ MainWindow::_BuildToolBar()
 	BGroupLayout* layout = toolBar->GroupLayout();
 	layout->SetInsets(B_USE_HALF_ITEM_INSETS, 2, B_USE_HALF_ITEM_INSETS, 2);
 
-	_AddToolButton(layout, "H1", kMsgFormatHeading1,
-		B_TRANSLATE("Heading 1"), be_bold_font);
-	_AddToolButton(layout, "H2", kMsgFormatHeading2,
-		B_TRANSLATE("Heading 2"), be_bold_font);
-	_AddToolButton(layout, "H3", kMsgFormatHeading3,
-		B_TRANSLATE("Heading 3"), be_bold_font);
+	_AddToolButton(layout, "new", kMsgNewDocument, B_TRANSLATE("New"),
+		be_app);
+	_AddToolButton(layout, "open", kMsgOpenDocument, B_TRANSLATE("Open"),
+		be_app);
+	_AddToolButton(layout, "save", kMsgSave, B_TRANSLATE("Save"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	BFont italic(be_plain_font);
-	italic.SetFace(B_ITALIC_FACE);
-	BFont strikeout(be_plain_font);
-	strikeout.SetFace(B_STRIKEOUT_FACE);
-
-	_AddToolButton(layout, "B", kMsgFormatBold, B_TRANSLATE("Bold"),
-		be_bold_font);
-	_AddToolButton(layout, "I", kMsgFormatItalic, B_TRANSLATE("Italic"),
-		&italic);
-	_AddToolButton(layout, "S", kMsgFormatStrikethrough,
-		B_TRANSLATE("Strikethrough"), &strikeout);
-	_AddToolButton(layout, "</>", kMsgFormatCode, B_TRANSLATE("Code"),
-		be_fixed_font);
+	_AddToolButton(layout, "heading1", kMsgFormatHeading1,
+		B_TRANSLATE("Heading 1"));
+	_AddToolButton(layout, "heading2", kMsgFormatHeading2,
+		B_TRANSLATE("Heading 2"));
+	_AddToolButton(layout, "heading3", kMsgFormatHeading3,
+		B_TRANSLATE("Heading 3"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, "•", kMsgFormatBulletList,
+	_AddToolButton(layout, "bold", kMsgFormatBold, B_TRANSLATE("Bold"));
+	_AddToolButton(layout, "italic", kMsgFormatItalic,
+		B_TRANSLATE("Italic"));
+	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
+		B_TRANSLATE("Strikethrough"));
+	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
 		B_TRANSLATE("Bulleted list"));
-	_AddToolButton(layout, "1.", kMsgFormatNumberedList,
+	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
 		B_TRANSLATE("Numbered list"));
-	_AddToolButton(layout, "“", kMsgFormatQuote, B_TRANSLATE("Quote"));
+	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, B_TRANSLATE("Link"), kMsgFormatLink,
-		B_TRANSLATE("Link"));
-	_AddToolButton(layout, "—", kMsgFormatRule,
+	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
+	_AddToolButton(layout, "rule", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
-	_AddToolButton(layout, B_TRANSLATE("Table"), kMsgFormatTable,
-		B_TRANSLATE("Table"));
+	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;
 }
 
 
+// Adds a flat button showing the vector icon named "toolbar:<iconName>"
+// from the resources. The icon grows with the system font size (24 pixels
+// at the default 12 point font). If the icon can't be loaded, the button
+// shows its tooltip text instead, so it is still usable.
 void
-MainWindow::_AddToolButton(BGroupLayout* layout, const char* label,
-	uint32 command, const char* toolTip, const BFont* font)
+MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
+	uint32 command, const char* toolTip, BHandler* target)
 {
-	BButton* button = new BButton(label, new BMessage(command));
+	BButton* button = new BButton(iconName, NULL, new BMessage(command));
 	button->SetFlat(true);
 	button->SetFlags(button->Flags() & ~B_NAVIGABLE);
 	button->SetToolTip(toolTip);
+	if (target != NULL)
+		button->SetTarget(target);
 
-	BFont buttonFont(font != NULL ? font : be_plain_font);
-	button->SetFont(&buttonFont);
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 
-	// BButton is wide by default; toolbar buttons fit their label.
-	font_height height;
-	buttonFont.GetHeight(&height);
-	float minWidth = ceilf((height.ascent + height.descent) * 1.8f);
-	float width = ceilf(buttonFont.StringWidth(label))
-		+ 2 * be_control_look->DefaultLabelSpacing();
-	button->SetExplicitSize(BSize(std::max(width, minWidth), B_SIZE_UNSET));
+	BString resourceName("toolbar:");
+	resourceName << iconName;
+	size_t dataSize = 0;
+	const void* data = NULL;
+	BResources* resources = be_app->AppResources();
+	if (resources != NULL) {
+		data = resources->LoadResource(B_VECTOR_ICON_TYPE,
+			resourceName.String(), &dataSize);
+	}
+
+	BBitmap icon(BRect(0, 0, size - 1, size - 1), 0, B_RGBA32);
+	if (data != NULL && icon.InitCheck() == B_OK
+		&& BIconUtils::GetVectorIcon((const uint8*)data, dataSize, &icon)
+			== B_OK) {
+		// SetIcon() keeps its own copy of the bitmap.
+		button->SetIcon(&icon);
+		float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+		button->SetExplicitSize(BSize(size + 2 * spacing,
+			size + 2 * spacing));
+	} else
+		button->SetLabel(toolTip);
 
 	layout->AddView(button);
 }

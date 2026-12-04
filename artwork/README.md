@@ -36,6 +36,17 @@ Markdown heading mark) standing on it.
 Note: if you edit in Icon-O-Matic, the script no longer matches the icon. Say
 so in your pull request so the next person knows which file is the source.
 
+## Toolbar icons
+
+The toolbar icons are drawn in the same BeOS style by
+`make_toolbar_icons.py`. It writes one `.svg` and one `.hvif` file per icon in
+`artwork/toolbar/`, a `preview.html` page that shows them all, and the
+`toolbar:<name>` resources in `BeMarkDown.rdef`. To change an icon, edit its
+`icon_...` function in the script, then run:
+
+    python3 artwork/make_toolbar_icons.py
+    make
+
 ---
 
 ## Português (Brasil)
@@ -73,3 +84,14 @@ rode, na raiz do repositório:
 
 Obs.: se você editar no Icon-O-Matic, o script deixa de corresponder ao ícone.
 Avise no pull request para que a próxima pessoa saiba qual arquivo é a fonte.
+
+## Ícones da barra de ferramentas
+
+Os ícones da barra seguem o mesmo estilo BeOS e são desenhados pelo
+`make_toolbar_icons.py`. Ele gera um `.svg` e um `.hvif` por ícone em
+`artwork/toolbar/`, a página `preview.html` com todos eles e os recursos
+`toolbar:<nome>` no `BeMarkDown.rdef`. Para mudar um ícone, altere a função
+`icon_...` dele no script e rode:
+
+    python3 artwork/make_toolbar_icons.py
+    make
