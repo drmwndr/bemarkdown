@@ -7,6 +7,8 @@
 The first release of BeMarkDown, a native Markdown editor for Haiku inspired
 by the design of BeOS.
 
+![BeMarkDown 1.0 with the editor and the preview side by side](screenshot.png)
+
 ### Editing
 - One window per document, with BeOS-style menus and shortcuts. Files open
   from Tracker, the command line or the Open panel.
@@ -69,6 +71,8 @@ by the design of BeOS.
 
 A primeira versão do BeMarkDown, um editor de Markdown nativo para o Haiku,
 inspirado no design do BeOS.
+
+![O BeMarkDown 1.0 com o editor e a visualização lado a lado](screenshot.png)
 
 ### Edição
 - Uma janela por documento, com menus e atalhos no estilo BeOS. Os arquivos
