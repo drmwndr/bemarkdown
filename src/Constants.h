@@ -33,6 +33,12 @@ enum {
 	kMsgToggleFormatting	= 'tgfm',
 	kMsgToggleHideMarkers	= 'tghm',
 	kMsgHighlight		= 'hilt',
+	kMsgTogglePreview	= 'tgpv',
+	kMsgToggleLineBreaks	= 'tglb',
+	kMsgTextChanged		= 'txch',
+	kMsgCaretMoved		= 'crmv',
+	kMsgEditorScrolled	= 'edsc',
+	kMsgUpdatePreview	= 'uppv',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.
 	kMsgFormatBold			= 'fbld',
@@ -46,7 +52,9 @@ enum {
 	kMsgFormatNumberedList	= 'fnum',
 	kMsgFormatQuote			= 'fquo',
 	kMsgFormatLink			= 'flnk',
-	kMsgFormatRule			= 'frul'
+	kMsgFormatRule			= 'frul',
+	kMsgFormatTable			= 'ftbl',	// opens the table dialog
+	kMsgInsertTable			= 'intb'	// sent by the table dialog
 };
 
 

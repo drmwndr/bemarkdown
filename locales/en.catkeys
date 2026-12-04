@@ -1,16 +1,20 @@
-1	English	application/x-vnd.BeMarkDown	3108638885
+1	English	application/x-vnd.BeMarkDown	2384941789
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 Authored by: %author%	App		Authored by: %author%
 Made with help from Claude	App		Made with help from Claude
 Free software, distributed under the terms of the %license%.	App		Free software, distributed under the terms of the %license%.
 Source code and bug reports:	App		Source code and bug reports:
+Markdown document	App		Markdown document
 The new language will be used the next time BeMarkDown is started.	App		The new language will be used the next time BeMarkDown is started.
 OK	App		OK
 Untitled	MainWindow		Untitled
+Column %number%	MainWindow	Header of a new table; %number% is the column number	Column %number%
 Save changes to \"%name%\" before closing?	MainWindow		Save changes to \"%name%\" before closing?
 Cancel	MainWindow		Cancel
 Don't save	MainWindow		Don't save
 Save	MainWindow		Save
+Line %line%, column %column%	MainWindow		Line %line%, column %column%
+%count% characters	MainWindow		%count% characters
 File	MainWindow		File
 New	MainWindow		New
 Open…	MainWindow		Open…
@@ -39,13 +43,22 @@ Numbered list	MainWindow		Numbered list
 Quote	MainWindow		Quote
 Link	MainWindow		Link
 Horizontal rule	MainWindow		Horizontal rule
+Table…	MainWindow		Table…
 View	MainWindow		View
 Show formatting	MainWindow		Show formatting
 Hide Markdown symbols	MainWindow		Hide Markdown symbols
+Show preview	MainWindow		Show preview
+Keep line breaks in preview	MainWindow		Keep line breaks in preview
 Font	MainWindow		Font
 Monospaced	MainWindow		Monospaced
 Serif	MainWindow		Serif
 Sans serif	MainWindow		Sans serif
+Table	MainWindow		Table
 Could not open the file.	MainWindow		Could not open the file.
 Could not save the file.	MainWindow		Could not save the file.
 OK	MainWindow		OK
+Insert table	TableDialog		Insert table
+Choose the size	TableDialog		Choose the size
+Columns:	TableDialog		Columns:
+Rows:	TableDialog		Rows:
+Insert	TableDialog		Insert

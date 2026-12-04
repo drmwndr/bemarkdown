@@ -45,9 +45,21 @@ public:
 
 	virtual	void				Select(int32 startOffset, int32 endOffset);
 
+	// Scrolling tells the window, so the preview can follow.
+			using BTextView::ScrollTo;
+	virtual	void				ScrollTo(BPoint where);
+
+			// From 0 (top) to 1 (bottom).
+			float				ScrollFraction();
+
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);
+
+			// Inserts an empty table at the cursor. headerLabel is the text
+			// of the header cells, with %number% for the column number.
+			void				InsertTable(int32 columns, int32 rows,
+									const char* headerLabel);
 
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
@@ -82,6 +94,9 @@ private:
 			bool				fHideMarkers;
 			int32				fRevealStart;
 			int32				fRevealEnd;
+			bool				fReplacing;
+			int32				fDirtyStart;
+			int32				fDirtyEnd;
 			MarkdownHighlighter	fHighlighter;
 			BMessageRunner*		fHighlightRunner;
 			BClipboard			fScratchClipboard;

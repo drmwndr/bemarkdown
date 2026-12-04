@@ -1,16 +1,20 @@
-1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	3108638885
+1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	2384941789
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Um editor de Markdown para o Haiku, inspirado no design do BeOS.
 Authored by: %author%	App		Criado por: %author%
 Made with help from Claude	App		Feito com ajuda do Claude
 Free software, distributed under the terms of the %license%.	App		Software livre, distribuído sob os termos da licença %license%.
 Source code and bug reports:	App		Código-fonte e relato de problemas:
+Markdown document	App		Documento Markdown
 The new language will be used the next time BeMarkDown is started.	App		O novo idioma será usado na próxima vez que o BeMarkDown for aberto.
 OK	App		OK
 Untitled	MainWindow		Sem título
+Column %number%	MainWindow	Header of a new table; %number% is the column number	Coluna %number%
 Save changes to \"%name%\" before closing?	MainWindow		Salvar as alterações em \"%name%\" antes de fechar?
 Cancel	MainWindow		Cancelar
 Don't save	MainWindow		Não salvar
 Save	MainWindow		Salvar
+Line %line%, column %column%	MainWindow		Linha %line%, coluna %column%
+%count% characters	MainWindow		%count% caracteres
 File	MainWindow		Arquivo
 New	MainWindow		Novo
 Open…	MainWindow		Abrir…
@@ -39,13 +43,22 @@ Numbered list	MainWindow		Lista numerada
 Quote	MainWindow		Citação
 Link	MainWindow		Link
 Horizontal rule	MainWindow		Linha horizontal
+Table…	MainWindow		Tabela…
 View	MainWindow		Exibir
 Show formatting	MainWindow		Mostrar formatação
 Hide Markdown symbols	MainWindow		Esconder símbolos do Markdown
+Show preview	MainWindow		Mostrar visualização
+Keep line breaks in preview	MainWindow		Manter quebras de linha na visualização
 Font	MainWindow		Fonte
 Monospaced	MainWindow		Monoespaçada
 Serif	MainWindow		Serifada
 Sans serif	MainWindow		Sem serifa
+Table	MainWindow		Tabela
 Could not open the file.	MainWindow		Não foi possível abrir o arquivo.
 Could not save the file.	MainWindow		Não foi possível salvar o arquivo.
 OK	MainWindow		OK
+Insert table	TableDialog		Inserir tabela
+Choose the size	TableDialog		Escolha o tamanho
+Columns:	TableDialog		Colunas:
+Rows:	TableDialog		Linhas:
+Insert	TableDialog		Inserir

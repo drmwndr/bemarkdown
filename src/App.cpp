@@ -13,11 +13,15 @@
 #include <FilePanel.h>
 #include <InterfaceDefs.h>
 #include <LocaleRoster.h>
+#include <MimeType.h>
 #include <Path.h>
 #include <Roster.h>
 #include <String.h>
 
 #include <time.h>
+
+#include <string.h>
+#include <strings.h>
 
 #include "Constants.h"
 #include "MainWindow.h"
@@ -31,7 +35,7 @@ App::App()
 	:
 	BApplication(kAppSignature),
 	fOpenPanel(NULL),
-	fNextWindowFrame(100, 100, 740, 580),
+	fNextWindowFrame(100, 100, 900, 640),
 	fWindowCount(0)
 {
 	fSettings.Load();
@@ -48,6 +52,8 @@ App::~App()
 void
 App::ReadyToRun()
 {
+	_RegisterMarkdownType();
+
 	// Started without any file to open: show an empty document.
 	if (fWindowCount == 0)
 		_NewWindow(NULL);
@@ -105,6 +111,18 @@ App::MessageReceived(BMessage* message)
 
 		case kMsgToggleHideMarkers:
 			_ToggleHideMarkers();
+			break;
+
+		case kMsgToggleLineBreaks:
+			fSettings.SetKeepLineBreaks(!fSettings.KeepLineBreaks());
+			fSettings.Save();
+			_BroadcastSettings();
+			break;
+
+		case kMsgTogglePreview:
+			fSettings.SetShowPreview(!fSettings.ShowPreview());
+			fSettings.Save();
+			_BroadcastSettings();
 			break;
 
 		case kMsgSetLanguage:
@@ -168,6 +186,58 @@ App::AboutRequested()
 
 	fAboutWindow = BMessenger(about);
 	about->Show();
+}
+
+
+// Makes sure Haiku knows Markdown files (type text/markdown, extensions
+// .md and .markdown) and, only when no other application is set to open
+// them, makes BeMarkDown their preferred application. A choice already
+// made by the user or another application is never replaced.
+void
+App::_RegisterMarkdownType()
+{
+	BMimeType mime(kMarkdownMimeType);
+	if (mime.InitCheck() != B_OK)
+		return;
+
+	if (!mime.IsInstalled()) {
+		if (mime.Install() != B_OK)
+			return;
+		mime.SetShortDescription("Markdown");
+		mime.SetLongDescription(B_TRANSLATE("Markdown document"));
+	}
+
+	// Add the extensions, keeping any already registered.
+	BMessage extensions;
+	mime.GetFileExtensions(&extensions);
+	bool changed = false;
+	const char* kExtensions[] = { "md", "markdown" };
+	for (size_t i = 0; i < sizeof(kExtensions) / sizeof(kExtensions[0]);
+			i++) {
+		bool found = false;
+		const char* extension;
+		for (int32 j = 0; extensions.FindString("extensions", j, &extension)
+				== B_OK; j++) {
+			if (strcasecmp(extension, kExtensions[i]) == 0)
+				found = true;
+		}
+		if (!found) {
+			extensions.AddString("extensions", kExtensions[i]);
+			changed = true;
+		}
+	}
+	if (changed)
+		mime.SetFileExtensions(&extensions);
+
+	// Preferred application: only when there is none, or when the one set
+	// is no longer installed.
+	char preferred[B_MIME_TYPE_LENGTH];
+	entry_ref appRef;
+	if (mime.GetPreferredApp(preferred) == B_OK && preferred[0] != '\0'
+		&& be_roster->FindApp(preferred, &appRef) == B_OK)
+		return;
+
+	mime.SetPreferredApp(kAppSignature);
 }
 
 
@@ -268,6 +338,27 @@ App::_ShowOpenPanel()
 	if (fOpenPanel == NULL)
 		fOpenPanel = new BFilePanel(B_OPEN_PANEL);
 
+	// Open the panel over the active document window, or in the middle of
+	// the screen, and always fully on screen.
+	BWindow* panel = fOpenPanel->Window();
+	if (panel->Lock()) {
+		BRect frame;
+		bool found = false;
+		for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
+			if (dynamic_cast<MainWindow*>(window) != NULL
+				&& window->IsActive()) {
+				frame = window->Frame();
+				found = true;
+				break;
+			}
+		}
+		if (found)
+			panel->CenterIn(frame);
+		else
+			panel->CenterOnScreen();
+		panel->MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
+		panel->Unlock();
+	}
 	fOpenPanel->Show();
 }
 

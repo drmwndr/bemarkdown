@@ -17,6 +17,10 @@ class BGroupLayout;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
+class BMessageRunner;
+class BScrollView;
+class BStringView;
+class MarkdownPreview;
 class MarkdownTextView;
 
 
@@ -34,6 +38,8 @@ private:
 			BMenu*				_BuildFormatMenu();
 			BMenu*				_BuildViewMenu();
 			void				_ApplySettings();
+			void				_SchedulePreviewUpdate();
+			void				_UpdateStatus();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
 									const char* label, uint32 command,
@@ -49,6 +55,13 @@ private:
 			BMenu*				fFontMenu;
 			BMenuItem*			fShowFormattingItem;
 			BMenuItem*			fHideMarkersItem;
+			BMenuItem*			fShowPreviewItem;
+			BMenuItem*			fLineBreaksItem;
+			MarkdownPreview*	fPreview;
+			BStringView*		fStatusView;
+			BStringView*		fCountView;
+			BScrollView*		fPreviewScroll;
+			BMessageRunner*		fPreviewRunner;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;
