@@ -13,6 +13,7 @@ SRCS = \
 	src/App.cpp \
 	src/CodeLanguages.cpp \
 	src/EditorFont.cpp \
+	src/FindWindow.cpp \
 	src/MainWindow.cpp \
 	src/MarkdownHighlighter.cpp \
 	src/MarkdownPreview.cpp \
@@ -21,6 +22,7 @@ SRCS = \
 	src/MarkdownTextView.cpp \
 	src/Settings.cpp \
 	src/TableDialog.cpp \
+	src/TextSearch.cpp \
 	src/md4c/md4c.c
 
 RDEFS = BeMarkDown.rdef
