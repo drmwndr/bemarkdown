@@ -1,0 +1,9 @@
+# YAML
+name = YAML
+aliases = yaml yml
+constants = true false null yes no on off True False Null TRUE FALSE NULL ~
+line_comment = #
+strings = " '
+variables = & * !
+preprocessor = ---
+word_chars = ~

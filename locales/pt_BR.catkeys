@@ -1,4 +1,4 @@
-1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	3417790215
+1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	239906378
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Um editor de Markdown para o Haiku, inspirado no design do BeOS.
 Authored by: %author%	App		Criado por: %author%
 Made with help from Claude	App		Feito com ajuda do Claude
@@ -68,3 +68,46 @@ Choose the size	TableDialog		Escolha o tamanho
 Columns:	TableDialog		Colunas:
 Rows:	TableDialog		Linhas:
 Insert	TableDialog		Inserir
+Code block in a language	MainWindow		Bloco de código em uma linguagem
+No languages found	MainWindow		Nenhuma linguagem encontrada
+Increase indent	MainWindow		Aumentar recuo
+Decrease indent	MainWindow		Diminuir recuo
+Show outline	MainWindow		Mostrar sumário
+Find and replace	FindWindow		Buscar e substituir
+Find:	FindWindow		Buscar:
+Replace with:	FindWindow		Substituir por:
+Search as:	FindWindow		Buscar como:
+Plain text	FindWindow		Texto simples
+Wildcards (* and ?)	FindWindow		Coringas (* e ?)
+Regular expression	FindWindow		Expressão regular
+Match case	FindWindow		Coincidir maiúsculas/minúsculas
+Wrap around	FindWindow		Voltar ao início ao chegar no fim
+Search backwards	FindWindow		Buscar para trás
+Find	FindWindow		Buscar
+Replace	FindWindow		Substituir
+Replace all	FindWindow		Substituir tudo
+Find…	MainWindow		Buscar…
+Find next	MainWindow		Buscar próximo
+Find previous	MainWindow		Buscar anterior
+Find selection	MainWindow		Buscar seleção
+Replace…	MainWindow		Substituir…
+Not found.	MainWindow		Não encontrado.
+Replaced 1 occurrence.	MainWindow		1 ocorrência substituída.
+Replaced %count% occurrences.	MainWindow		%count% ocorrências substituídas.
+The regular expression is not valid.	MainWindow		A expressão regular não é válida.
+The search is too complex.	MainWindow		A busca é complexa demais.
+Preferences…	MainWindow		Preferências…
+Preferences	PreferencesWindow		Preferências
+Language:	PreferencesWindow		Idioma:
+System language	PreferencesWindow		Idioma do sistema
+When the editor opens	PreferencesWindow		Ao abrir o editor
+Show formatting	PreferencesWindow		Mostrar formatação
+Hide Markdown symbols	PreferencesWindow		Esconder símbolos do Markdown
+Show preview	PreferencesWindow		Mostrar visualização
+Keep line breaks in preview	PreferencesWindow		Manter quebras de linha na visualização
+Font:	PreferencesWindow		Fonte:
+Monospaced	PreferencesWindow		Monoespaçada
+Serif	PreferencesWindow		Serifada
+Sans serif	PreferencesWindow		Sem serifa
+These are also in the View menu.	PreferencesWindow		Estas opções também estão no menu Exibir.
+Show outline	PreferencesWindow		Mostrar sumário

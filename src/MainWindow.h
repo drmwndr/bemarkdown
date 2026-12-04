@@ -7,13 +7,18 @@
 
 
 #include <Entry.h>
+#include <Messenger.h>
+#include <String.h>
 #include <Window.h>
+
+#include <vector>
 
 
 class BButton;
 class BFilePanel;
 class BFont;
 class BGroupLayout;
+class BListView;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
@@ -39,12 +44,18 @@ private:
 			BMenu*				_BuildViewMenu();
 			void				_ApplySettings();
 			void				_SchedulePreviewUpdate();
+			void				_ScheduleOutlineUpdate();
+			void				_UpdateOutline();
+			void				_ShowOutline(bool show);
 			void				_UpdateStatus();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
-									const char* label, uint32 command,
+									const char* iconName, uint32 command,
 									const char* toolTip,
-									const BFont* font = NULL);
+									BHandler* target = NULL);
+			void				_AddMenuArrow(BGroupLayout* layout,
+									uint32 command, const char* toolTip);
+			void				_ShowCodeLanguages(BView* source);
 			status_t			_Load(const entry_ref& ref);
 			bool				_ConfirmFileSize(const entry_ref& ref,
 									off_t size);
@@ -54,8 +65,15 @@ private:
 			void				_UpdateTitle();
 			void				_ShowError(const char* text, status_t error);
 
+			// Find and replace
+			void				_ShowFind(bool focusReplace);
+			void				_FindSelection();
+			void				_Search(int32 action, bool backwards);
+			void				_SearchStatus(const char* text);
+
 			MarkdownTextView*	fTextView;
 			BMenu*				fFontMenu;
+			BMenu*				fLanguageMenu;
 			BMenuItem*			fShowFormattingItem;
 			BMenuItem*			fHideMarkersItem;
 			BMenuItem*			fShowPreviewItem;
@@ -65,10 +83,25 @@ private:
 			BStringView*		fCountView;
 			BScrollView*		fPreviewScroll;
 			BMessageRunner*		fPreviewRunner;
+			BListView*			fOutlineList;
+			BScrollView*		fOutlineScroll;
+			BMenuItem*			fShowOutlineItem;
+			BMessageRunner*		fOutlineRunner;
+			std::vector<int32>	fOutlineOffsets;
+			std::vector<BString>	fOutlineTitles;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;
 			bool				fQuitAfterSave;
+
+			// The last search, kept while the Find window is closed.
+			BMessenger			fFindWindow;
+			BString				fFindText;
+			BString				fReplaceText;
+			int32				fSearchMode;
+			bool				fMatchCase;
+			bool				fWrapAround;
+			bool				fSearchBackwards;
 };
 
 

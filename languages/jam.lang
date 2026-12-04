@@ -1,0 +1,17 @@
+# Jam (Jamfile, Jamrules), the build tool of Haiku
+name = Jam
+aliases = jam jamfile jamrules
+keywords = rule actions on local if else for in while switch case include
+keywords = return break continue together updated quietly piecemeal ignore
+keywords = existing bind maxline
+types = Depends Includes Echo Exit Glob Match NoCare NotFile NoUpdate
+types = Temporary Always Leaves MkDir Main Library LinkLibraries Objects
+types = SubDir SubInclude SubDirHdrs SubDirC++Flags SubDirCcFlags
+types = Application StaticLibrary SharedLibrary AddResources ResComp
+types = HaikuSubInclude UsePrivateHeaders UsePrivateSystemHeaders
+types = UseLibraryHeaders UseHeaders SubDirSysHdrs KernelAddon Preference
+types = Server Addon Translator SEARCH_SOURCE LOCATE_TARGET TARGET_ARCH
+line_comment = #
+strings = "
+variables = $
+word_chars = +

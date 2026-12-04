@@ -1,0 +1,14 @@
+# Python
+name = Python
+aliases = python py python3 py3
+keywords = and as assert async await break class continue def del elif else
+keywords = except finally for from global if import in is lambda nonlocal not
+keywords = or pass raise return try while with yield match case
+types = int float str bytes bool list dict set tuple object type range
+types = print len open isinstance super self cls
+constants = True False None
+line_comment = #
+long_strings = """ '''
+strings = " '
+preprocessor = @
+function_calls = yes

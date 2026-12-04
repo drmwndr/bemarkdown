@@ -26,6 +26,18 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   rendered Markdown on the right, updated as you type and scrolled along
   with the editor; rendering uses [md4c](https://github.com/mity/md4c)
   (GitHub flavored Markdown: tables, task lists, strikethrough, autolinks)
+- syntax highlighting of code blocks (```` ```python ````), in the editor and
+  in the preview: C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML, SQL,
+  HTML/XML, CSS, Ruby, Rust, PHP, x86 assembly, Mermaid, and the Haiku
+  formats Jamfile, `.rdef` and HaikuPorts recipes
+- lists and quotes continue when you press Enter; Enter on an empty item
+  ends the list
+- local images shown in the preview (paths relative to the document)
+- outline of the headings (View > Show outline) to jump around the document
+- find and replace (Edit > Find…, Alt+F): plain text, wildcards (`*` and
+  `?`) or regular expressions, with or without matching case; Find next
+  (Alt+G), Find previous (Alt+Shift+G), Find selection (Alt+E), Replace…
+  (Alt+R) and Replace all, undone in one step
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
   system language by default, or the one chosen in the **Language** menu
 
@@ -48,6 +60,11 @@ Then, in the project folder:
 
 Translations are plain text files in `locales/`. See
 [docs/TRANSLATING.md](docs/TRANSLATING.md); no programming knowledge is needed.
+
+## Adding a language
+
+Each highlighted language is a small text file in `languages/`. See
+[docs/LANGUAGES.md](docs/LANGUAGES.md); no programming knowledge is needed.
 
 ## License
 
@@ -72,7 +89,12 @@ itálico, tachado, código, listas, citação, link, linha horizontal e tabela),
 da fonte de exibição (monoespaçada, serifada ou sem serifa), opção de ver a
 formatação enquanto edita (Exibir > Mostrar formatação), com os símbolos do
 Markdown escondidos fora da linha em edição, tela dividida com o Markdown
-renderizado ao lado (Exibir > Mostrar visualização), abertura de arquivos pelo Tracker, salvamento como
+renderizado ao lado (Exibir > Mostrar visualização), realce de sintaxe nos
+blocos de código (C/C++, Python, shell, JavaScript, JSON, YAML, SQL, HTML,
+CSS, Ruby, Rust, PHP, assembly, Mermaid, Jamfile, `.rdef` e receitas do
+HaikuPorts),
+buscar e substituir (Editar > Buscar…, Alt+F; texto simples, coringas `*` e
+`?` ou expressão regular, com ou sem diferenciar maiúsculas), abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
 inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
 **Idioma**).
@@ -87,6 +109,12 @@ Depois, na pasta do projeto:
 
     make
     objects.*/BeMarkDown
+
+### Como adicionar uma linguagem
+
+Cada linguagem realçada é um pequeno arquivo de texto na pasta `languages/`.
+Veja [docs/LANGUAGES.md](docs/LANGUAGES.md#português-brasil); não é preciso
+saber programar.
 
 ### Como traduzir
 

@@ -6,18 +6,33 @@
 #define MARKDOWN_PREVIEW_H
 
 
+#include <String.h>
 #include <TextView.h>
+
+#include <map>
+#include <string>
+#include <vector>
 
 #include "MarkdownHighlighter.h"
 
 
 // The right column of the split view: the Markdown rendered with native
 // fonts and colors, read only (the text can still be selected and copied).
+class BBitmap;
+
+
 class MarkdownPreview : public BTextView {
 public:
 								MarkdownPreview(const char* name);
+	virtual						~MarkdownPreview();
 
 	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				FrameResized(float width, float height);
+
+			// Folder that relative image paths start from (the document's
+			// folder). Empty for a document that was never saved.
+			void				SetBaseDirectory(const char* path);
 
 			void				SetBaseFont(const BFont& font);
 			void				SetKeepLineBreaks(bool keep);
@@ -28,7 +43,21 @@ public:
 			void				ScrollToFraction(float fraction);
 
 private:
+			struct ShownImage {
+				int32			offset;
+				BBitmap*		bitmap;
+				float			width;
+				float			height;
+			};
+
+			BBitmap*			_LoadImage(const std::string& source);
+			void				_ClearImageCache();
+
 			MarkdownHighlighter	fHighlighter;
+			BString				fBaseDirectory;
+			std::map<std::string, BBitmap*> fImageCache;
+			std::vector<ShownImage>	fImages;
+			float				fRenderedWidth;
 			BString				fMarkdown;
 			bool				fKeepLineBreaks;
 };

@@ -1,0 +1,12 @@
+# CSS
+name = CSS
+aliases = css scss less
+keywords = important inherit initial unset
+types = color background background-color border margin padding width height
+types = display position top left right bottom font font-family font-size
+types = font-weight text-align line-height flex grid gap overflow opacity
+constants = none auto block inline flex absolute relative fixed bold normal
+block_comment = /* */
+strings = " '
+word_chars = -
+variables = @

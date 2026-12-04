@@ -11,6 +11,7 @@
 #include <Catalog.h>
 #include <Entry.h>
 #include <FilePanel.h>
+#include <FindDirectory.h>
 #include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <MimeType.h>
@@ -26,8 +27,10 @@
 #include <string.h>
 #include <strings.h>
 
+#include "CodeLanguages.h"
 #include "Constants.h"
 #include "MainWindow.h"
+#include "PreferencesWindow.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -43,6 +46,7 @@ App::App()
 {
 	fSettings.Load();
 	_ApplyLanguage();
+	_LoadCodeLanguages();
 }
 
 
@@ -99,6 +103,10 @@ App::MessageReceived(BMessage* message)
 			_ShowOpenPanel();
 			break;
 
+		case kMsgShowPreferences:
+			_ShowPreferences();
+			break;
+
 		case kMsgWindowClosed:
 			if (--fWindowCount <= 0)
 				PostMessage(B_QUIT_REQUESTED);
@@ -118,6 +126,12 @@ App::MessageReceived(BMessage* message)
 
 		case kMsgToggleLineBreaks:
 			fSettings.SetKeepLineBreaks(!fSettings.KeepLineBreaks());
+			fSettings.Save();
+			_BroadcastSettings();
+			break;
+
+		case kMsgToggleOutline:
+			fSettings.SetShowOutline(!fSettings.ShowOutline());
 			fSettings.Save();
 			_BroadcastSettings();
 			break;
@@ -301,6 +315,46 @@ App::_ApplyLanguage()
 }
 
 
+// Code highlighting rules (*.lang). The ones next to the application come
+// first; files in the user's folders are read last, so they can add
+// languages or replace built-in ones:
+//   ~/config/non-packaged/data/BeMarkDown/languages
+//   ~/config/settings/BeMarkDown/languages
+void
+App::_LoadCodeLanguages()
+{
+	app_info info;
+	if (GetAppInfo(&info) == B_OK) {
+		BPath path(&info.ref);
+		if (path.GetParent(&path) == B_OK) {
+			// Installed next to the binary, or run from the build folder
+			// (objects.*/BeMarkDown) of the source tree.
+			BPath languages(path.Path(), "languages");
+			if (load_code_languages(languages.Path()) == 0
+				&& path.GetParent(&path) == B_OK) {
+				languages.SetTo(path.Path(), "languages");
+				load_code_languages(languages.Path());
+			}
+		}
+	}
+
+	static const directory_which kDirectories[] = {
+		B_SYSTEM_DATA_DIRECTORY,
+		B_SYSTEM_NONPACKAGED_DATA_DIRECTORY,
+		B_USER_DATA_DIRECTORY,
+		B_USER_NONPACKAGED_DATA_DIRECTORY,
+		B_USER_SETTINGS_DIRECTORY
+	};
+	for (size_t i = 0; i < sizeof(kDirectories) / sizeof(kDirectories[0]);
+			i++) {
+		BPath path;
+		if (find_directory(kDirectories[i], &path) == B_OK
+			&& path.Append("BeMarkDown/languages") == B_OK)
+			load_code_languages(path.Path());
+	}
+}
+
+
 void
 App::_SetLanguage(const char* language)
 {
@@ -309,6 +363,7 @@ App::_SetLanguage(const char* language)
 
 	fSettings.SetLanguage(language);
 	fSettings.Save();
+	_BroadcastSettings();
 
 	// Menus and windows are built with the current language, so the change
 	// is only visible after a restart.
@@ -354,7 +409,8 @@ void
 App::_BroadcastSettings()
 {
 	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
-		if (dynamic_cast<MainWindow*>(window) != NULL)
+		if (dynamic_cast<MainWindow*>(window) != NULL
+			|| dynamic_cast<PreferencesWindow*>(window) != NULL)
 			window->PostMessage(kMsgSettingsChanged);
 	}
 }
@@ -402,6 +458,34 @@ App::_ShowOpenPanel()
 		panel->Unlock();
 	}
 	fOpenPanel->Show();
+}
+
+
+// Only one Preferences window: if it is already open, bring it to the
+// front instead of opening another one.
+void
+App::_ShowPreferences()
+{
+	if (fPreferencesWindow.IsValid()) {
+		BMessage activate(B_SET_PROPERTY);
+		activate.AddSpecifier("Active");
+		activate.AddBool("data", true);
+		if (fPreferencesWindow.SendMessage(&activate) == B_OK)
+			return;
+	}
+
+	// Open it over the active document window.
+	BRect frame = BScreen().Frame();
+	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
+		if (dynamic_cast<MainWindow*>(window) != NULL && window->IsActive()) {
+			frame = window->Frame();
+			break;
+		}
+	}
+
+	PreferencesWindow* window = new PreferencesWindow(frame);
+	fPreferencesWindow = BMessenger(window);
+	window->Show();
 }
 
 

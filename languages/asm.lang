@@ -1,0 +1,20 @@
+# Assembly, x86 and x86-64 (Intel/NASM and AT&T/GAS syntax)
+name = Assembly
+aliases = asm assembly nasm gas x86asm s
+case_insensitive = yes
+keywords = mov movl movq movb movw movzx movsx movabs lea leal leaq push pushl
+keywords = pushq pop popl popq add addl addq sub subl subq mul imul div idiv
+keywords = inc dec neg not and or xor shl shr sal sar rol ror cmp test
+keywords = jmp je jne jz jnz jg jge jl jle ja jae jb jbe js jns jo jno
+keywords = call ret leave enter nop int syscall sysenter iret hlt cli sti
+keywords = cmovz cmovnz cmove cmovne sete setne loop rep stosb movsb cld std
+keywords = section segment global extern db dw dd dq resb resw resd resq
+keywords = equ times byte word dword qword ptr
+types = eax ebx ecx edx esi edi ebp esp eip rax rbx rcx rdx rsi rdi rbp rsp
+types = rip r8 r9 r10 r11 r12 r13 r14 r15 ax bx cx dx si di bp sp al ah bl
+types = bh cl ch dl dh cs ds es fs gs ss
+line_comment = ; # //
+block_comment = /* */
+strings = " '
+preprocessor = .
+variables = % $

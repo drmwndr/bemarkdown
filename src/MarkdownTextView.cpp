@@ -9,10 +9,12 @@
 #include <algorithm>
 
 #include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <InterfaceDefs.h>
 #include <MessageRunner.h>
+#include <Region.h>
 #include <StringList.h>
 #include <Window.h>
 
@@ -156,6 +158,20 @@ MarkdownTextView::MessageReceived(BMessage* message)
 }
 
 
+// Enter in a list item starts the next item (see _ContinueList()).
+void
+MarkdownTextView::KeyDown(const char* bytes, int32 numBytes)
+{
+	uint32 mods = modifiers() & (B_SHIFT_KEY | B_COMMAND_KEY | B_CONTROL_KEY
+		| B_OPTION_KEY);
+	if (numBytes == 1 && bytes[0] == B_ENTER && mods == 0 && IsEditable()
+		&& _ContinueList()) {
+		return;
+	}
+	BTextView::KeyDown(bytes, numBytes);
+}
+
+
 void
 MarkdownTextView::SetModified(bool modified)
 {
@@ -231,6 +247,12 @@ MarkdownTextView::ApplyFormat(uint32 command)
 			break;
 		case kMsgFormatRule:
 			_InsertRule();
+			break;
+		case kMsgFormatIndent:
+			_ChangeIndent(true);
+			break;
+		case kMsgFormatOutdent:
+			_ChangeIndent(false);
 			break;
 	}
 }
@@ -409,6 +431,8 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgCaretMoved);
+	if (!_IsActive())
+		Invalidate();
 
 	if (!fShowFormatting || !fHideMarkers || fReplacing)
 		return;
@@ -546,6 +570,133 @@ MarkdownTextView::_ToggleCode()
 		result << "```\n" << block << "\n```";
 
 	_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
+// Called for Enter. On a list item ("- ", "* ", "+ ", "1. ", "1) ",
+// "- [ ] ") or a quote ("> "), starts the next line with the next marker,
+// at the same indentation. Enter on an item with no text ends the list:
+// the marker is removed. Returns false when Enter should just break the
+// line.
+bool
+MarkdownTextView::_ContinueList()
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	if (start != end)
+		return false;
+
+	const char* text = Text();
+	int32 length = TextLength();
+	int32 lineStart = start;
+	while (lineStart > 0 && text[lineStart - 1] != '\n')
+		lineStart--;
+	int32 lineEnd = start;
+	while (lineEnd < length && text[lineEnd] != '\n')
+		lineEnd++;
+
+	BString line = _TextRange(lineStart, lineEnd);
+	int32 indent = indent_length(line);
+	const char* rest = line.String() + indent;
+	int32 restLength = line.Length() - indent;
+
+	int32 markerLength = 0;
+	BString next;
+	if (restLength >= 1 && rest[0] == '>') {
+		markerLength = restLength >= 2 && rest[1] == ' ' ? 2 : 1;
+		next = "> ";
+	} else if (restLength >= 2 && (rest[0] == '-' || rest[0] == '*'
+			|| rest[0] == '+') && rest[1] == ' ') {
+		markerLength = 2;
+		next << rest[0] << ' ';
+		if (restLength >= 6 && rest[2] == '[' && rest[4] == ']'
+			&& rest[5] == ' '
+			&& (rest[3] == ' ' || rest[3] == 'x' || rest[3] == 'X')) {
+			markerLength = 6;
+			next << "[ ] ";
+		}
+	} else {
+		int32 digits = 0;
+		while (digits < restLength && digits < 9
+			&& isdigit((unsigned char)rest[digits]))
+			digits++;
+		if (digits == 0 || digits + 1 >= restLength
+			|| (rest[digits] != '.' && rest[digits] != ')')
+			|| rest[digits + 1] != ' ')
+			return false;
+		markerLength = digits + 2;
+		long number = atol(BString(rest, digits).String());
+		next << (int32)(number + 1) << rest[digits] << ' ';
+	}
+
+	// With the cursor in the indentation or the marker, Enter works as usual.
+	if (start - lineStart < indent + markerLength)
+		return false;
+
+	// An item with no text: end the list, leaving an empty line.
+	BString itemText(rest + markerLength);
+	itemText.Trim();
+	if (itemText.IsEmpty()) {
+		_Replace(lineStart, lineEnd, "", 0, 0);
+		return true;
+	}
+
+	BString insert("\n");
+	insert.Append(line.String(), indent).Append(next);
+	_Replace(start, start, insert, insert.Length(), insert.Length());
+	return true;
+}
+
+
+// Adds 4 spaces at the start of every selected line, or removes up to 4
+// spaces (or one tab). In Markdown this nests list items and code.
+void
+MarkdownTextView::_ChangeIndent(bool increase)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+
+	BStringList lines;
+	_TextRange(lineStart, lineEnd).Split("\n", false, lines);
+
+	BString result;
+	int32 firstChange = 0;
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		int32 change = 0;
+		if (increase) {
+			if (!line.IsEmpty() || lines.CountStrings() == 1) {
+				line.Prepend("    ");
+				change = 4;
+			}
+		} else if (line.StartsWith("\t")) {
+			line.Remove(0, 1);
+			change = -1;
+		} else {
+			int32 spaces = 0;
+			while (spaces < 4 && spaces < line.Length() && line[spaces] == ' ')
+				spaces++;
+			line.Remove(0, spaces);
+			change = -spaces;
+		}
+		if (i == 0)
+			firstChange = change;
+		if (i > 0)
+			result << "\n";
+		result << line;
+	}
+
+	if (result == _TextRange(lineStart, lineEnd))
+		return;
+
+	if (start == end) {
+		// Keep the cursor where it was in the text of the line.
+		int32 cursor = std::max(lineStart, start + firstChange) - lineStart;
+		_Replace(lineStart, lineEnd, result, cursor, cursor);
+	} else
+		_Replace(lineStart, lineEnd, result, 0, result.Length());
 }
 
 
@@ -755,6 +906,42 @@ MarkdownTextView::InsertTable(int32 columns, int32 rows,
 
 
 void
+MarkdownTextView::InsertCodeBlock(const char* language)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+
+	BString fence("```");
+	fence << language;
+
+	if (start != end) {
+		// Put the selected lines in the block, keeping them selected.
+		int32 lineStart, lineEnd;
+		_GetLineRange(start, end, lineStart, lineEnd);
+		BString block = _TextRange(lineStart, lineEnd);
+		BString result;
+		result << fence << "\n" << block << "\n```";
+		int32 blockStart = fence.Length() + 1;
+		_Replace(lineStart, lineEnd, result, blockStart,
+			blockStart + block.Length());
+		return;
+	}
+
+	// An empty block on its own lines, with the cursor inside it.
+	const char* text = Text();
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n";
+	result << fence << "\n";
+	int32 cursor = result.Length();
+	result << "\n```";
+	if (start >= TextLength() || text[start] != '\n')
+		result << "\n";
+	_Replace(start, end, result, cursor, cursor);
+}
+
+
+void
 MarkdownTextView::_InsertRule()
 {
 	int32 start, end;
@@ -801,6 +988,61 @@ BString
 MarkdownTextView::_TextRange(int32 start, int32 end) const
 {
 	return BString(Text() + start, end - start);
+}
+
+
+void
+MarkdownTextView::Draw(BRect updateRect)
+{
+	BTextView::Draw(updateRect);
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	if (start == end || _IsActive())
+		return;
+
+	BRegion region;
+	GetTextRegion(start, end, &region);
+	rgb_color color = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	color.alpha = 96;
+
+	PushState();
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+	SetHighColor(color);
+	FillRegion(&region);
+	PopState();
+}
+
+
+void
+MarkdownTextView::WindowActivated(bool active)
+{
+	BTextView::WindowActivated(active);
+	Invalidate();
+}
+
+
+void
+MarkdownTextView::MakeFocus(bool focus)
+{
+	BTextView::MakeFocus(focus);
+	Invalidate();
+}
+
+
+// Whether BTextView itself shows the selection and the cursor.
+bool
+MarkdownTextView::_IsActive() const
+{
+	return Window() != NULL && Window()->IsActive() && IsFocus();
+}
+
+
+void
+MarkdownTextView::ReplaceRange(int32 start, int32 end, const BString& text)
+{
+	_Replace(start, end, text, 0, text.Length());
 }
 
 

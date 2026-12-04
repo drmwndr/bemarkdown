@@ -35,7 +35,8 @@ Settings::Settings()
 	fShowFormatting(false),
 	fHideMarkers(true),
 	fShowPreview(false),
-	fKeepLineBreaks(true)
+	fKeepLineBreaks(true),
+	fShowOutline(false)
 {
 }
 
@@ -64,6 +65,7 @@ Settings::Load()
 	fHideMarkers = archive.GetBool("hide markers", true);
 	fShowPreview = archive.GetBool("show preview", false);
 	fKeepLineBreaks = archive.GetBool("keep line breaks", true);
+	fShowOutline = archive.GetBool("show outline", false);
 	return B_OK;
 }
 
@@ -83,6 +85,7 @@ Settings::Save() const
 	archive.AddBool("hide markers", fHideMarkers);
 	archive.AddBool("show preview", fShowPreview);
 	archive.AddBool("keep line breaks", fKeepLineBreaks);
+	archive.AddBool("show outline", fShowOutline);
 
 	BMallocIO buffer;
 	status = archive.Flatten(&buffer);

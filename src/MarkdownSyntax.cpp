@@ -6,8 +6,12 @@
 
 #include "MarkdownSyntax.h"
 
+#include "CodeLanguages.h"
+
 #include <ctype.h>
 #include <string.h>
+
+#include <vector>
 
 
 namespace {
@@ -305,6 +309,21 @@ is_line_of(const char* text, int32_t start, int32_t end, char c,
 }
 
 
+void
+mark_code_tokens(const CodeLanguage* language, const char* text,
+	int32_t start, int32_t end, uint32_t* flags)
+{
+	if (language == NULL || end <= start)
+		return;
+
+	std::vector<uint8_t> tokens(end - start);
+	tokenize_code(*language, text, start, end, &tokens[0]);
+	for (int32_t i = start; i < end; i++)
+		flags[i] |= (uint32_t)(tokens[i - start] != kTokenNone
+			? tokens[i - start] : kTokenPlain) << kSyntaxTokenShift;
+}
+
+
 }	// namespace
 
 
@@ -320,6 +339,8 @@ markdown_syntax_flags(const char* text, int32_t length, uint32_t* flags)
 	bool inFence = false;
 	char fenceChar = 0;
 	int32_t fenceLength = 0;
+	const CodeLanguage* fenceLanguage = NULL;
+	int32_t fenceContent = 0;
 
 	// The previous line, when it was a paragraph: a following "===" or
 	// "---" line turns it into a heading.
@@ -348,6 +369,8 @@ markdown_syntax_flags(const char* text, int32_t length, uint32_t* flags)
 					== lineEnd - first - run) {
 				analyzer.Mark(lineStart, lineEnd, kSyntaxMarker);
 				inFence = false;
+				mark_code_tokens(fenceLanguage, text, fenceContent,
+					lineStart - 1, flags);
 			}
 		} else if (lineEnd == first) {
 			// Empty line
@@ -362,6 +385,18 @@ markdown_syntax_flags(const char* text, int32_t length, uint32_t* flags)
 				&& text[first + fenceLength] == c)
 				fenceLength++;
 			analyzer.Mark(lineStart, lineEnd, kSyntaxCode | kSyntaxMarker);
+
+			// The info string: ```python
+			int32_t name = first + fenceLength;
+			while (name < lineEnd && text[name] == ' ')
+				name++;
+			int32_t nameEnd = name;
+			while (nameEnd < lineEnd && text[nameEnd] != ' '
+				&& text[nameEnd] != '{' && text[nameEnd] != '\r')
+				nameEnd++;
+			fenceLanguage = nameEnd > name
+				? find_code_language(text + name, nameEnd - name) : NULL;
+			fenceContent = lineEnd + 1;
 		} else if (indent <= 3 && c == '#') {
 			int32_t level = 0;
 			while (first + level < lineEnd && text[first + level] == '#')
@@ -439,4 +474,8 @@ markdown_syntax_flags(const char* text, int32_t length, uint32_t* flags)
 
 		lineStart = lineEnd + 1;
 	}
+
+	// A code block left open runs to the end of the text.
+	if (inFence)
+		mark_code_tokens(fenceLanguage, text, fenceContent, length, flags);
 }

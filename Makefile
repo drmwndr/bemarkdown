@@ -11,23 +11,27 @@ APP_MIME_SIG = application/x-vnd.BeMarkDown
 
 SRCS = \
 	src/App.cpp \
+	src/CodeLanguages.cpp \
 	src/EditorFont.cpp \
+	src/FindWindow.cpp \
 	src/MainWindow.cpp \
 	src/MarkdownHighlighter.cpp \
 	src/MarkdownPreview.cpp \
 	src/MarkdownRenderer.cpp \
 	src/MarkdownSyntax.cpp \
 	src/MarkdownTextView.cpp \
+	src/PreferencesWindow.cpp \
 	src/SafeSave.cpp \
 	src/Settings.cpp \
 	src/TableDialog.cpp \
 	src/TextEncoding.cpp \
+	src/TextSearch.cpp \
 	src/md4c/md4c.c
 
 RDEFS = BeMarkDown.rdef
 RSRCS =
 
-LIBS = be tracker localestub $(STDCPPLIBS)
+LIBS = be tracker translation localestub $(STDCPPLIBS)
 LIBPATHS =
 
 # BAboutWindow lives in the private interface headers.
@@ -57,3 +61,6 @@ all: default bindcatalogs
 DEVEL_DIRECTORY := \
 	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
 include $(DEVEL_DIRECTORY)/etc/makefile-engine
+
+# Translations can only be embedded once the app is built, also with make -j.
+bindcatalogs: default

@@ -1,0 +1,18 @@
+# PHP
+name = PHP
+aliases = php php5 php7 php8
+keywords = abstract and array as break callable case catch class clone const
+keywords = continue declare default do echo else elseif empty enddeclare
+keywords = endfor endforeach endif endswitch endwhile extends final finally
+keywords = fn for foreach function global goto if implements include
+keywords = include_once instanceof insteadof interface isset list match
+keywords = namespace new or print private protected public readonly require
+keywords = require_once return static switch throw trait try unset use var
+keywords = while xor yield
+types = int float string bool void mixed object iterable self parent
+constants = true false null TRUE FALSE NULL __DIR__ __FILE__ __LINE__
+line_comment = // #
+block_comment = /* */
+strings = " '
+variables = $
+function_calls = yes

@@ -32,6 +32,7 @@ public:
 
 private:
 			void				_ApplyLanguage();
+			void				_LoadCodeLanguages();
 			void				_FitAboutWindow(BAboutWindow* about);
 			void				_RegisterMarkdownType();
 			void				_SetLanguage(const char* language);
@@ -41,12 +42,14 @@ private:
 			void				_BroadcastSettings();
 			void				_NewWindow(const entry_ref* ref);
 			void				_ShowOpenPanel();
+			void				_ShowPreferences();
 
 			Settings			fSettings;
 			BFilePanel*			fOpenPanel;
 			BRect				fNextWindowFrame;
 			int32				fWindowCount;
 			BMessenger			fAboutWindow;
+			BMessenger			fPreferencesWindow;
 };
 
 

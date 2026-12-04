@@ -8,6 +8,8 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Beep.h>
+#include <Bitmap.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <ControlLook.h>
@@ -17,19 +19,25 @@
 #include <Font.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
+#include <IconUtils.h>
 #include <LayoutBuilder.h>
+#include <ListItem.h>
+#include <ListView.h>
 #include <Menu.h>
+#include <PopUpMenu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
 #include <Path.h>
+#include <Resources.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <SpaceLayoutItem.h>
 #include <StringView.h>
 #include <String.h>
+#include <ToolTip.h>
 
 #include <algorithm>
 #include <math.h>
@@ -37,33 +45,20 @@
 #include <string.h>
 
 #include "App.h"
+#include "CodeLanguages.h"
 #include "Constants.h"
 #include "EditorFont.h"
+#include "FindWindow.h"
 #include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
 #include "SafeSave.h"
 #include "TableDialog.h"
 #include "TextEncoding.h"
+#include "TextSearch.h"
 
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "MainWindow"
-
-
-// Languages offered in the Language menu. Each language is shown in its own
-// name, so people can find theirs even when the interface is in another one.
-// To add a language: add a line here and a locales/<code>.catkeys file.
-struct LanguageEntry {
-	const char*	code;
-	const char*	name;
-};
-
-static const LanguageEntry kLanguages[] = {
-	{ "en",		"English" },
-	{ "es",		"Español" },
-	{ "fr",		"Français" },
-	{ "pt_BR",	"Português (Brasil)" },
-};
 
 
 MainWindow::MainWindow(BRect frame, const entry_ref* ref)
@@ -71,20 +66,37 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	BWindow(frame, B_TRANSLATE("Untitled"), B_DOCUMENT_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fFontMenu(NULL),
+	fLanguageMenu(NULL),
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
 	fShowPreviewItem(NULL),
 	fLineBreaksItem(NULL),
 	fPreviewRunner(NULL),
+	fOutlineList(NULL),
+	fOutlineScroll(NULL),
+	fShowOutlineItem(NULL),
+	fOutlineRunner(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
-	fQuitAfterSave(false)
+	fQuitAfterSave(false),
+	fSearchMode(kSearchPlainText),
+	fMatchCase(false),
+	fWrapAround(true),
+	fSearchBackwards(false)
 {
 	fTextView = new MarkdownTextView("editor");
 	// Rendered Markdown, on the right of the split view.
 	fPreview = new MarkdownPreview("preview");
 	fPreviewScroll = new BScrollView("previewScroll", fPreview,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
+
+	// Outline of the headings, on the left; hidden until asked for.
+	fOutlineList = new BListView("outline");
+	fOutlineList->SetSelectionMessage(new BMessage(kMsgOutlineSelected));
+	fOutlineScroll = new BScrollView("outlineScroll", fOutlineList,
+		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
+	fOutlineScroll->SetExplicitMinSize(BSize(be_plain_font->StringWidth(
+		"MMMMMMMMMMMM"), B_SIZE_UNSET));
 
 	// Status bar under the editor: cursor line and column.
 	fStatusView = new BStringView("status", "");
@@ -103,6 +115,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(_BuildToolBar())
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddSplit(B_HORIZONTAL, 0, 1.0f)
+			.Add(fOutlineScroll, 0.35f)
 			// The status bar belongs to the editor column only.
 			.AddGroup(B_VERTICAL, 0, 1.0f)
 				.Add(scrollView)
@@ -119,6 +132,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.End();
 
 	_UpdateStatus();
+	fOutlineScroll->Hide();
 
 	_ApplySettings();
 
@@ -131,7 +145,11 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 
 MainWindow::~MainWindow()
 {
+	// The Find window belongs to this document.
+	if (fFindWindow.IsValid())
+		fFindWindow.SendMessage(B_QUIT_REQUESTED);
 	delete fPreviewRunner;
+	delete fOutlineRunner;
 	delete fSavePanel;
 }
 
@@ -180,6 +198,8 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatQuote:
 		case kMsgFormatLink:
 		case kMsgFormatRule:
+		case kMsgFormatIndent:
+		case kMsgFormatOutdent:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
 			break;
@@ -195,6 +215,19 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgCodeLanguageMenu:
+		{
+			BView* source = NULL;
+			if (message->FindPointer("source", (void**)&source) == B_OK)
+				_ShowCodeLanguages(source);
+			break;
+		}
+
+		case kMsgInsertCodeBlock:
+			fTextView->InsertCodeBlock(message->GetString("language", ""));
+			fTextView->MakeFocus(true);
+			break;
+
 		case kMsgInsertTable:
 			fTextView->InsertTable(message->GetInt32("columns", 3),
 				message->GetInt32("rows", 2),
@@ -205,6 +238,7 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgTextChanged:
 			_SchedulePreviewUpdate();
+			_ScheduleOutlineUpdate();
 			_UpdateStatus();
 			break;
 
@@ -219,6 +253,22 @@ MainWindow::MessageReceived(BMessage* message)
 			}
 			break;
 
+		case kMsgUpdateOutline:
+			_UpdateOutline();
+			break;
+
+		case kMsgOutlineSelected:
+		{
+			int32 index = fOutlineList->CurrentSelection();
+			if (index >= 0 && index < (int32)fOutlineOffsets.size()) {
+				int32 offset = fOutlineOffsets[index];
+				fTextView->Select(offset, offset);
+				fTextView->ScrollToSelection();
+				fTextView->MakeFocus(true);
+			}
+			break;
+		}
+
 		case kMsgEditorScrolled:
 			if (!fPreviewScroll->IsHidden(fPreviewScroll))
 				fPreview->ScrollToFraction(fTextView->ScrollFraction());
@@ -226,6 +276,35 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgSettingsChanged:
 			_ApplySettings();
+			break;
+
+		case kMsgShowFind:
+		case kMsgShowReplace:
+			_ShowFind(message->what == kMsgShowReplace);
+			break;
+
+		case kMsgFindNext:
+		case kMsgFindPrevious:
+			if (fFindText.IsEmpty())
+				_ShowFind(false);
+			else
+				_Search(kFindActionFind, message->what == kMsgFindPrevious);
+			break;
+
+		case kMsgFindSelection:
+			_FindSelection();
+			break;
+
+		case kMsgFindAction:
+			// From the Find window: remember the search, then do it.
+			fFindText = message->GetString("find", "");
+			fReplaceText = message->GetString("replace", "");
+			fSearchMode = message->GetInt32("mode", kSearchPlainText);
+			fMatchCase = message->GetBool("match case", false);
+			fWrapAround = message->GetBool("wrap", true);
+			fSearchBackwards = message->GetBool("backwards", false);
+			_Search(message->GetInt32("action", kFindActionFind),
+				fSearchBackwards);
 			break;
 
 		case B_CANCEL:
@@ -330,6 +409,107 @@ MainWindow::_SchedulePreviewUpdate()
 }
 
 
+void
+MainWindow::_ScheduleOutlineUpdate()
+{
+	if (fOutlineScroll->IsHidden(fOutlineScroll))
+		return;
+
+	delete fOutlineRunner;
+	BMessage message(kMsgUpdateOutline);
+	fOutlineRunner = new BMessageRunner(BMessenger(this), &message, 300000, 1);
+}
+
+
+void
+MainWindow::_ShowOutline(bool show)
+{
+	if (show == !fOutlineScroll->IsHidden(fOutlineScroll))
+		return;
+
+	if (show) {
+		fOutlineScroll->Show();
+		_UpdateOutline();
+	} else
+		fOutlineScroll->Hide();
+	if (fShowOutlineItem != NULL)
+		fShowOutlineItem->SetMarked(show);
+}
+
+
+// Lists the headings of the document ("# Title" up to "###### Title"),
+// indented by level. Lines inside fenced code blocks are skipped, so a
+// "# comment" in a shell script is not taken for a heading.
+void
+MainWindow::_UpdateOutline()
+{
+	std::vector<int32> offsets;
+	std::vector<BString> titles;
+
+	const char* text = fTextView->Text();
+	int32 length = fTextView->TextLength();
+	bool inFence = false;
+	char fenceChar = 0;
+	for (int32 lineStart = 0; lineStart < length;) {
+		int32 lineEnd = lineStart;
+		while (lineEnd < length && text[lineEnd] != '\n')
+			lineEnd++;
+
+		int32 i = lineStart;
+		int32 spaces = 0;
+		while (i < lineEnd && text[i] == ' ' && spaces < 4) {
+			i++;
+			spaces++;
+		}
+
+		if (spaces < 4 && i + 2 < lineEnd && (text[i] == '`' || text[i] == '~')
+			&& text[i + 1] == text[i] && text[i + 2] == text[i]) {
+			if (!inFence) {
+				inFence = true;
+				fenceChar = text[i];
+			} else if (text[i] == fenceChar)
+				inFence = false;
+		} else if (!inFence && spaces < 4) {
+			int32 level = 0;
+			while (i + level < lineEnd && text[i + level] == '#' && level < 7)
+				level++;
+			int32 titleStart = i + level;
+			if (level >= 1 && level <= 6 && (titleStart == lineEnd
+					|| text[titleStart] == ' ' || text[titleStart] == '\t')) {
+				BString title(text + titleStart, lineEnd - titleStart);
+				title.Trim();
+				// "## Title ##": the closing marks are not part of it.
+				while (title.EndsWith("#"))
+					title.Truncate(title.Length() - 1);
+				title.Trim();
+				if (!title.IsEmpty()) {
+					BString item;
+					item.Append(' ', (level - 1) * 4).Append(title);
+					titles.push_back(item);
+					offsets.push_back(lineStart);
+				}
+			}
+		}
+		lineStart = lineEnd + 1;
+	}
+
+	fOutlineOffsets = offsets;
+	if (titles == fOutlineTitles)
+		return;
+
+	// The headings changed: fill the list again, keeping its scroll.
+	fOutlineTitles = titles;
+	float scroll = fOutlineList->Bounds().top;
+	fOutlineList->SetSelectionMessage(NULL);
+	for (int32 i = fOutlineList->CountItems() - 1; i >= 0; i--)
+		delete fOutlineList->RemoveItem(i);
+	for (size_t i = 0; i < titles.size(); i++)
+		fOutlineList->AddItem(new BStringItem(titles[i].String()));
+	fOutlineList->ScrollTo(0, scroll);
+	fOutlineList->SetSelectionMessage(new BMessage(kMsgOutlineSelected));
+}
+
+
 BMenuBar*
 MainWindow::_BuildMenuBar()
 {
@@ -354,6 +534,11 @@ MainWindow::_BuildMenuBar()
 		new BMessage(kMsgSaveAs), 'S', B_SHIFT_KEY));
 
 	menu->AddSeparatorItem();
+	item = new BMenuItem(B_TRANSLATE("Preferences…"),
+		new BMessage(kMsgShowPreferences), ',');
+	item->SetTarget(be_app);
+	menu->AddItem(item);
+
 	item = new BMenuItem(B_TRANSLATE("About BeMarkDown"),
 		new BMessage(B_ABOUT_REQUESTED));
 	item->SetTarget(be_app);
@@ -384,6 +569,20 @@ MainWindow::_BuildMenuBar()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
 		new BMessage(B_SELECT_ALL), 'A'));
 	menu->SetTargetForItems(fTextView);
+
+	// Find and replace, with the usual Haiku shortcuts. These go to the
+	// window, not to the text view.
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find…"),
+		new BMessage(kMsgShowFind), 'F'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find next"),
+		new BMessage(kMsgFindNext), 'G'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find previous"),
+		new BMessage(kMsgFindPrevious), 'G', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find selection"),
+		new BMessage(kMsgFindSelection), 'E'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Replace…"),
+		new BMessage(kMsgShowReplace), 'R'));
 	menuBar->AddItem(menu);
 
 	menuBar->AddItem(_BuildFormatMenu());
@@ -392,6 +591,7 @@ MainWindow::_BuildMenuBar()
 	// Language
 	menu = new BMenu(B_TRANSLATE("Language"));
 	menu->SetRadioMode(true);
+	fLanguageMenu = menu;
 
 	const BString& current
 		= static_cast<App*>(be_app)->AppSettings().Language();
@@ -422,16 +622,8 @@ BMenu*
 MainWindow::_BuildFormatMenu()
 {
 	// Shortcuts use the Command key (Alt by default on Haiku).
+	// Same order as the toolbar.
 	BMenu* menu = new BMenu(B_TRANSLATE("Format"));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
-		new BMessage(kMsgFormatBold), 'B'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
-		new BMessage(kMsgFormatItalic), 'I'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
-		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
-		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
-	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 1"),
 		new BMessage(kMsgFormatHeading1), '1'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 2"),
@@ -439,19 +631,33 @@ MainWindow::_BuildFormatMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 3"),
 		new BMessage(kMsgFormatHeading3), '3'));
 	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
+		new BMessage(kMsgFormatBold), 'B'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
+		new BMessage(kMsgFormatItalic), 'I'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
+		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
+		new BMessage(kMsgFormatLink), 'K'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
+		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
+		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Decrease indent"),
+		new BMessage(kMsgFormatOutdent), '['));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Increase indent"),
+		new BMessage(kMsgFormatIndent), ']'));
+	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Bulleted list"),
 		new BMessage(kMsgFormatBulletList), 'L', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Numbered list"),
 		new BMessage(kMsgFormatNumberedList), 'N', B_SHIFT_KEY));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
-		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
-		new BMessage(kMsgFormatLink), 'K'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
-		new BMessage(kMsgFormatRule)));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Table…"),
 		new BMessage(kMsgFormatTable), 'T', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
+		new BMessage(kMsgFormatRule)));
 	return menu;
 }
 
@@ -481,6 +687,11 @@ MainWindow::_BuildViewMenu()
 		new BMessage(kMsgToggleLineBreaks));
 	fLineBreaksItem->SetTarget(be_app);
 	menu->AddItem(fLineBreaksItem);
+
+	fShowOutlineItem = new BMenuItem(B_TRANSLATE("Show outline"),
+		new BMessage(kMsgToggleOutline), 'O', B_SHIFT_KEY);
+	fShowOutlineItem->SetTarget(be_app);
+	menu->AddItem(fShowOutlineItem);
 	menu->AddSeparatorItem();
 
 	// The font only changes how the text is displayed, never the file.
@@ -530,6 +741,9 @@ MainWindow::_ApplySettings()
 	} else if (!settings.ShowPreview() && !previewHidden)
 		fPreviewScroll->Hide();
 	fPreview->SetKeepLineBreaks(settings.KeepLineBreaks());
+	_ShowOutline(settings.ShowOutline());
+	if (fShowOutlineItem != NULL)
+		fShowOutlineItem->SetMarked(settings.ShowOutline());
 	if (fShowPreviewItem != NULL)
 		fShowPreviewItem->SetMarked(settings.ShowPreview());
 	if (fLineBreaksItem != NULL) {
@@ -549,11 +763,89 @@ MainWindow::_ApplySettings()
 		fHideMarkersItem->SetMarked(settings.HideMarkers());
 		fHideMarkersItem->SetEnabled(settings.ShowFormatting());
 	}
+
+	// The language may have been chosen in the Preferences window.
+	for (int32 i = 0; fLanguageMenu != NULL
+			&& (item = fLanguageMenu->ItemAt(i)) != NULL; i++) {
+		BMessage* message = item->Message();
+		if (message != NULL)
+			item->SetMarked(settings.Language() == message->GetString(
+				"language", ""));
+	}
 }
 
 
-// The toolbar uses short text labels drawn with the style they apply, in
-// the spirit of the BeOS editors. Each button has a tooltip.
+// A narrow flat button with a small arrow pointing down, placed next to a
+// toolbar button to open a menu of choices for it.
+class MenuArrowButton : public BButton {
+public:
+	MenuArrowButton(BMessage* message)
+		:
+		BButton("menu arrow", NULL, message)
+	{
+		SetFlat(true);
+		SetFlags(Flags() & ~B_NAVIGABLE);
+	}
+
+	virtual void Draw(BRect updateRect)
+	{
+		BButton::Draw(updateRect);
+
+		BRect bounds = Bounds();
+		float size = ceilf(bounds.Width() * 0.6f);
+		BRect arrow(0, 0, size, size);
+		arrow.OffsetTo(floorf(bounds.left + (bounds.Width() - size) / 2),
+			floorf(bounds.top + (bounds.Height() - size) / 2));
+		rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+		be_control_look->DrawArrowShape(this, arrow, updateRect, base,
+			BControlLook::B_DOWN_ARROW, 0, B_DARKEN_MAX_TINT);
+	}
+};
+
+
+// A tooltip that is exactly as big as its text. Haiku's standard text
+// tooltip (BTextToolTip) uses a BTextView, which can leave a lot of empty
+// space after and around short texts like "New".
+class LabelToolTip : public BToolTip {
+public:
+	LabelToolTip(const char* text)
+	{
+		fView = new LabelView(text);
+	}
+
+	virtual ~LabelToolTip()
+	{
+		delete fView;
+	}
+
+	virtual BView* View() const
+	{
+		return fView;
+	}
+
+private:
+	class LabelView : public BStringView {
+	public:
+		LabelView(const char* text)
+			:
+			BStringView("tool tip text", text)
+		{
+		}
+
+		virtual void AttachedToWindow()
+		{
+			BStringView::AttachedToWindow();
+			AdoptParentColors();
+		}
+	};
+
+	BStringView*	fView;
+};
+
+
+// The toolbar buttons show vector icons in the style of classic BeOS
+// icons. The icons are drawn by artwork/make_toolbar_icons.py and stored in
+// the application's resources. Each button has a tooltip.
 BView*
 MainWindow::_BuildToolBar()
 {
@@ -561,69 +853,146 @@ MainWindow::_BuildToolBar()
 	BGroupLayout* layout = toolBar->GroupLayout();
 	layout->SetInsets(B_USE_HALF_ITEM_INSETS, 2, B_USE_HALF_ITEM_INSETS, 2);
 
-	_AddToolButton(layout, "H1", kMsgFormatHeading1,
-		B_TRANSLATE("Heading 1"), be_bold_font);
-	_AddToolButton(layout, "H2", kMsgFormatHeading2,
-		B_TRANSLATE("Heading 2"), be_bold_font);
-	_AddToolButton(layout, "H3", kMsgFormatHeading3,
-		B_TRANSLATE("Heading 3"), be_bold_font);
+	_AddToolButton(layout, "new", kMsgNewDocument, B_TRANSLATE("New"),
+		be_app);
+	_AddToolButton(layout, "open", kMsgOpenDocument, B_TRANSLATE("Open"),
+		be_app);
+	_AddToolButton(layout, "save", kMsgSave, B_TRANSLATE("Save"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	BFont italic(be_plain_font);
-	italic.SetFace(B_ITALIC_FACE);
-	BFont strikeout(be_plain_font);
-	strikeout.SetFace(B_STRIKEOUT_FACE);
-
-	_AddToolButton(layout, "B", kMsgFormatBold, B_TRANSLATE("Bold"),
-		be_bold_font);
-	_AddToolButton(layout, "I", kMsgFormatItalic, B_TRANSLATE("Italic"),
-		&italic);
-	_AddToolButton(layout, "S", kMsgFormatStrikethrough,
-		B_TRANSLATE("Strikethrough"), &strikeout);
-	_AddToolButton(layout, "</>", kMsgFormatCode, B_TRANSLATE("Code"),
-		be_fixed_font);
+	_AddToolButton(layout, "heading1", kMsgFormatHeading1,
+		B_TRANSLATE("Heading 1"));
+	_AddToolButton(layout, "heading2", kMsgFormatHeading2,
+		B_TRANSLATE("Heading 2"));
+	_AddToolButton(layout, "heading3", kMsgFormatHeading3,
+		B_TRANSLATE("Heading 3"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, "•", kMsgFormatBulletList,
+	_AddToolButton(layout, "bold", kMsgFormatBold, B_TRANSLATE("Bold"));
+	_AddToolButton(layout, "italic", kMsgFormatItalic,
+		B_TRANSLATE("Italic"));
+	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
+		B_TRANSLATE("Strikethrough"));
+	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
+	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
+	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
+	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
+		B_TRANSLATE("Code block in a language"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "outdent", kMsgFormatOutdent,
+		B_TRANSLATE("Decrease indent"));
+	_AddToolButton(layout, "indent", kMsgFormatIndent,
+		B_TRANSLATE("Increase indent"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
 		B_TRANSLATE("Bulleted list"));
-	_AddToolButton(layout, "1.", kMsgFormatNumberedList,
+	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
 		B_TRANSLATE("Numbered list"));
-	_AddToolButton(layout, "“", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, B_TRANSLATE("Link"), kMsgFormatLink,
-		B_TRANSLATE("Link"));
-	_AddToolButton(layout, "—", kMsgFormatRule,
+	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
+	_AddToolButton(layout, "rule", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
-	_AddToolButton(layout, B_TRANSLATE("Table"), kMsgFormatTable,
-		B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;
 }
 
 
+// Adds a flat button showing the vector icon named "toolbar:<iconName>"
+// from the resources. The icon grows with the system font size (24 pixels
+// at the default 12 point font). If the icon can't be loaded, the button
+// shows its tooltip text instead, so it is still usable.
 void
-MainWindow::_AddToolButton(BGroupLayout* layout, const char* label,
-	uint32 command, const char* toolTip, const BFont* font)
+MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
+	uint32 command, const char* toolTip, BHandler* target)
 {
-	BButton* button = new BButton(label, new BMessage(command));
+	BButton* button = new BButton(iconName, NULL, new BMessage(command));
 	button->SetFlat(true);
 	button->SetFlags(button->Flags() & ~B_NAVIGABLE);
-	button->SetToolTip(toolTip);
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
+	if (target != NULL)
+		button->SetTarget(target);
 
-	BFont buttonFont(font != NULL ? font : be_plain_font);
-	button->SetFont(&buttonFont);
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 
-	// BButton is wide by default; toolbar buttons fit their label.
-	font_height height;
-	buttonFont.GetHeight(&height);
-	float minWidth = ceilf((height.ascent + height.descent) * 1.8f);
-	float width = ceilf(buttonFont.StringWidth(label))
-		+ 2 * be_control_look->DefaultLabelSpacing();
-	button->SetExplicitSize(BSize(std::max(width, minWidth), B_SIZE_UNSET));
+	BString resourceName("toolbar:");
+	resourceName << iconName;
+	size_t dataSize = 0;
+	const void* data = NULL;
+	BResources* resources = be_app->AppResources();
+	if (resources != NULL) {
+		data = resources->LoadResource(B_VECTOR_ICON_TYPE,
+			resourceName.String(), &dataSize);
+	}
+
+	BBitmap icon(BRect(0, 0, size - 1, size - 1), 0, B_RGBA32);
+	if (data != NULL && icon.InitCheck() == B_OK
+		&& BIconUtils::GetVectorIcon((const uint8*)data, dataSize, &icon)
+			== B_OK) {
+		// SetIcon() keeps its own copy of the bitmap.
+		button->SetIcon(&icon);
+		float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+		button->SetExplicitSize(BSize(size + 2 * spacing,
+			size + 2 * spacing));
+	} else
+		button->SetLabel(toolTip);
 
 	layout->AddView(button);
+}
+
+
+// Adds a narrow arrow button, as tall as the toolbar buttons, that opens a
+// menu for the button before it.
+void
+MainWindow::_AddMenuArrow(BGroupLayout* layout, uint32 command,
+	const char* toolTip)
+{
+	MenuArrowButton* button = new MenuArrowButton(new BMessage(command));
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
+
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
+	float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+	button->SetExplicitSize(BSize(ceilf(size / 2.0f) + spacing,
+		size + 2 * spacing));
+	layout->AddView(button);
+}
+
+
+// Shows the languages that have syntax highlighting under the arrow button.
+// Choosing one sends kMsgInsertCodeBlock with its name.
+void
+MainWindow::_ShowCodeLanguages(BView* source)
+{
+	BPopUpMenu* menu = new BPopUpMenu("code languages", false, false);
+	std::vector<const CodeLanguage*> list = code_languages();
+	for (size_t i = 0; i < list.size(); i++) {
+		const CodeLanguage* language = list[i];
+		BMessage* message = new BMessage(kMsgInsertCodeBlock);
+		message->AddString("language", language->aliases.empty()
+			? language->name.c_str() : language->aliases[0].c_str());
+		menu->AddItem(new BMenuItem(language->name.c_str(), message));
+	}
+	if (list.empty()) {
+		BMenuItem* item = new BMenuItem(
+			B_TRANSLATE("No languages found"), NULL);
+		item->SetEnabled(false);
+		menu->AddItem(item);
+	}
+	menu->SetTargetForItems(this);
+	menu->SetAsyncAutoDestruct(true);
+
+	BPoint where = source->Bounds().LeftBottom() + BPoint(0, 1);
+	source->ConvertToScreen(&where);
+	menu->Go(where, true, true, true);
 }
 
 
@@ -816,6 +1185,16 @@ MainWindow::_UpdateTitle()
 		SetTitle(fRef.name);
 	else
 		SetTitle(B_TRANSLATE("Untitled"));
+
+	// Images with relative paths are found next to the document.
+	BPath directory;
+	if (fHasRef) {
+		BPath path(&fRef);
+		if (path.InitCheck() == B_OK)
+			path.GetParent(&directory);
+	}
+	fPreview->SetBaseDirectory(directory.InitCheck() == B_OK
+		? directory.Path() : "");
 }
 
 
@@ -829,4 +1208,157 @@ MainWindow::_ShowError(const char* text, status_t error)
 		NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	alert->Go(NULL);
+}
+
+
+// Opens the Find window of this document, or brings it to the front. In
+// plain text mode, selected text (one line) becomes the text to find.
+void
+MainWindow::_ShowFind(bool focusReplace)
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	BString selection;
+	if (fSearchMode == kSearchPlainText && end > start && end - start < 1000)
+		selection.SetTo(fTextView->Text() + start, end - start);
+	if (selection.FindFirst('\n') >= 0)
+		selection = "";
+	if (!selection.IsEmpty())
+		fFindText = selection;
+
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindActivate);
+		message.AddBool("focus replace", focusReplace);
+		if (!selection.IsEmpty())
+			message.AddString("find", selection);
+		fFindWindow.SendMessage(&message);
+		return;
+	}
+
+	BMessage search;
+	search.AddString("find", fFindText);
+	search.AddString("replace", fReplaceText);
+	search.AddInt32("mode", fSearchMode);
+	search.AddBool("match case", fMatchCase);
+	search.AddBool("wrap", fWrapAround);
+	search.AddBool("backwards", fSearchBackwards);
+
+	FindWindow* window = new FindWindow(this, search, focusReplace);
+	fFindWindow = BMessenger(window);
+	window->Show();
+}
+
+
+// Searches for the selected text, without opening the Find window.
+void
+MainWindow::_FindSelection()
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	if (end <= start) {
+		beep();
+		return;
+	}
+
+	BString selection(fTextView->Text() + start, end - start);
+	if (fSearchMode == kSearchRegex)
+		fFindText = TextSearch::EscapeRegex(selection.String()).c_str();
+	else
+		fFindText = selection;
+
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindActivate);
+		message.AddString("find", fFindText);
+		message.AddBool("activate", false);
+		fFindWindow.SendMessage(&message);
+	}
+	_Search(kFindActionFind, false);
+}
+
+
+// Finds the next match (or the previous one, backwards) and selects it.
+// Replace first replaces the selection, if it is a match. Replace all
+// changes the whole document in one step, so one Undo brings it back.
+void
+MainWindow::_Search(int32 action, bool backwards)
+{
+	TextSearch search;
+	if (search.SetTo(fFindText.String(), fSearchMode, fMatchCase)
+			== TextSearch::kInvalidPattern) {
+		_SearchStatus(B_TRANSLATE("The regular expression is not valid."));
+		return;
+	}
+
+	const char* text = fTextView->Text();
+	int32 length = fTextView->TextLength();
+	int32 selectionStart, selectionEnd;
+	fTextView->GetSelection(&selectionStart, &selectionEnd);
+
+	if (action == kFindActionReplaceAll) {
+		std::string result;
+		int32 first, last, count;
+		TextSearch::Status status = search.ReplaceAll(text, length,
+			fReplaceText.String(), result, first, last, count);
+		if (status == TextSearch::kTooComplex) {
+			_SearchStatus(B_TRANSLATE("The search is too complex."));
+			return;
+		}
+		if (status != TextSearch::kOK) {
+			_SearchStatus(B_TRANSLATE("Not found."));
+			return;
+		}
+
+		fTextView->ReplaceRange(first, last,
+			BString(result.data(), result.length()));
+		BString done;
+		if (count == 1)
+			done = B_TRANSLATE("Replaced 1 occurrence.");
+		else {
+			done = B_TRANSLATE("Replaced %count% occurrences.");
+			BString number;
+			number << count;
+			done.ReplaceFirst("%count%", number);
+		}
+		_SearchStatus(done.String());
+		return;
+	}
+
+	int32 from = backwards ? selectionStart : selectionEnd;
+	if (action == kFindActionReplace) {
+		std::string replaced;
+		if (search.MatchesAt(text, length, selectionStart, selectionEnd,
+				fReplaceText.String(), replaced)) {
+			fTextView->ReplaceRange(selectionStart, selectionEnd,
+				BString(replaced.data(), replaced.length()));
+			text = fTextView->Text();
+			length = fTextView->TextLength();
+			from = backwards
+				? selectionStart : selectionStart + (int32)replaced.length();
+		}
+	}
+
+	int32 start, end;
+	TextSearch::Status status = search.Find(text, length, from, backwards,
+		fWrapAround, start, end);
+	if (status == TextSearch::kOK) {
+		fTextView->Select(start, end);
+		fTextView->ScrollToSelection();
+		_SearchStatus("");
+	} else if (status == TextSearch::kTooComplex)
+		_SearchStatus(B_TRANSLATE("The search is too complex."));
+	else
+		_SearchStatus(B_TRANSLATE("Not found."));
+}
+
+
+// Shows the result in the Find window, or beeps when it is closed.
+void
+MainWindow::_SearchStatus(const char* text)
+{
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindStatus);
+		message.AddString("text", text);
+		fFindWindow.SendMessage(&message);
+	} else if (text[0] != '\0')
+		beep();
 }
