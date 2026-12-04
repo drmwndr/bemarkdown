@@ -16,6 +16,7 @@ class BFont;
 class BGroupLayout;
 class BMenu;
 class BMenuBar;
+class BMenuItem;
 class MarkdownTextView;
 
 
@@ -32,7 +33,7 @@ private:
 			BMenuBar*			_BuildMenuBar();
 			BMenu*				_BuildFormatMenu();
 			BMenu*				_BuildViewMenu();
-			void				_UpdateEditorFont();
+			void				_ApplySettings();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
 									const char* label, uint32 command,
@@ -46,6 +47,7 @@ private:
 
 			MarkdownTextView*	fTextView;
 			BMenu*				fFontMenu;
+			BMenuItem*			fShowFormattingItem;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;

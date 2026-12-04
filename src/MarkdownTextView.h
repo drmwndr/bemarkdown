@@ -10,6 +10,11 @@
 #include <String.h>
 #include <TextView.h>
 
+#include "MarkdownHighlighter.h"
+
+
+class BMessageRunner;
+
 
 // The editing area: a plain text editor that keeps track of whether the
 // document was modified and knows how to apply Markdown formatting to the
@@ -17,12 +22,22 @@
 class MarkdownTextView : public BTextView {
 public:
 								MarkdownTextView(const char* name);
+	virtual						~MarkdownTextView();
+
+	virtual	void				MessageReceived(BMessage* message);
 
 			bool				IsModified() const { return fModified; }
 			void				SetModified(bool modified);
 
 			// The font the whole text is displayed with.
 			void				SetEditorFont(const BFont& font);
+
+			// Shows headings, emphasis, code, links... with fonts and colors,
+			// keeping the Markdown symbols visible. Display only: the file
+			// stays plain text.
+			void				SetShowFormatting(bool show);
+			bool				ShowFormatting() const
+									{ return fShowFormatting; }
 
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
@@ -42,6 +57,9 @@ private:
 			void				_ToggleHeading(int level);
 			void				_ToggleLinePrefix(uint32 command);
 
+			void				_ScheduleHighlight();
+			void				_Highlight();
+
 			void				_InsertLink();
 			void				_InsertRule();
 
@@ -54,6 +72,9 @@ private:
 
 			bool				fModified;
 			BFont				fEditorFont;
+			bool				fShowFormatting;
+			MarkdownHighlighter	fHighlighter;
+			BMessageRunner*		fHighlightRunner;
 			BClipboard			fScratchClipboard;
 };
 

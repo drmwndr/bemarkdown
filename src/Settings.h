@@ -26,9 +26,16 @@ public:
 			int32				EditorFont() const { return fEditorFont; }
 			void				SetEditorFont(int32 font);
 
+			// Show the Markdown formatting while editing (View menu).
+			bool				ShowFormatting() const
+									{ return fShowFormatting; }
+			void				SetShowFormatting(bool show)
+									{ fShowFormatting = show; }
+
 private:
 			BString				fLanguage;
 			int32				fEditorFont;
+			bool				fShowFormatting;
 };
 
 

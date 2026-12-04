@@ -1,0 +1,172 @@
+/*
+ * Copyright 2026, BeMarkDown authors.
+ * Distributed under the terms of the GNU General Public License v3.
+ */
+
+
+#include "MarkdownHighlighter.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include <InterfaceDefs.h>
+
+#include "MarkdownSyntax.h"
+
+
+// Heading sizes, relative to the editor font.
+static const float kHeadingScale[] = { 1.0f, 1.6f, 1.35f, 1.15f, 1.0f, 1.0f,
+	1.0f };
+
+
+static rgb_color
+blend(rgb_color a, rgb_color b, float amount)
+{
+	rgb_color result;
+	result.red = (uint8)(a.red + (b.red - a.red) * amount);
+	result.green = (uint8)(a.green + (b.green - a.green) * amount);
+	result.blue = (uint8)(a.blue + (b.blue - a.blue) * amount);
+	result.alpha = 255;
+	return result;
+}
+
+
+MarkdownHighlighter::MarkdownHighlighter()
+	:
+	fBaseFont(be_fixed_font)
+{
+	UpdateColors();
+}
+
+
+void
+MarkdownHighlighter::SetBaseFont(const BFont& font)
+{
+	fBaseFont = font;
+	fStyles.clear();
+}
+
+
+// Colors follow the system's document colors, so they also work with dark
+// color schemes.
+void
+MarkdownHighlighter::UpdateColors()
+{
+	fTextColor = ui_color(B_DOCUMENT_TEXT_COLOR);
+	rgb_color background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
+	bool dark = background.Brightness() < 128;
+
+	fMarkerColor = blend(fTextColor, background, 0.55f);
+	fQuoteColor = blend(fTextColor, background, 0.3f);
+	fCodeColor = dark ? make_color(230, 140, 90) : make_color(160, 60, 0);
+	fLinkColor = dark ? make_color(110, 170, 255) : make_color(0, 80, 200);
+	fStyles.clear();
+}
+
+
+text_run_array*
+MarkdownHighlighter::Highlight(const char* text, int32 length)
+{
+	if (length <= 0)
+		return NULL;
+
+	uint32* flags = (uint32*)malloc(length * sizeof(uint32));
+	if (flags == NULL)
+		return NULL;
+	markdown_syntax_flags(text, length, (uint32_t*)flags);
+
+	int32 count = 1;
+	for (int32 i = 1; i < length; i++) {
+		if (flags[i] != flags[i - 1])
+			count++;
+	}
+
+	text_run_array* runs = BTextView::AllocRunArray(count);
+	if (runs == NULL) {
+		free(flags);
+		return NULL;
+	}
+
+	int32 run = 0;
+	for (int32 i = 0; i < length; i++) {
+		if (i > 0 && flags[i] == flags[i - 1])
+			continue;
+		const Style& style = _StyleFor(flags[i]);
+		runs->runs[run].offset = i;
+		runs->runs[run].font = style.font;
+		runs->runs[run].color = style.color;
+		run++;
+	}
+
+	free(flags);
+	return runs;
+}
+
+
+const MarkdownHighlighter::Style&
+MarkdownHighlighter::_StyleFor(uint32 flags)
+{
+	std::map<uint32, Style>::iterator found = fStyles.find(flags);
+	if (found != fStyles.end())
+		return found->second;
+
+	Style style;
+	style.font = fBaseFont;
+	style.color = fTextColor;
+
+	int level = syntax_heading_level(flags);
+	if ((flags & kSyntaxCode) != 0) {
+		BFont fixed(be_fixed_font);
+		fixed.SetSize(fBaseFont.Size());
+		style.font = fixed;
+	}
+	if (level > 0)
+		style.font.SetSize(fBaseFont.Size() * kHeadingScale[level]);
+
+	uint16 face = 0;
+	if (level > 0 || (flags & kSyntaxBold) != 0)
+		face |= B_BOLD_FACE;
+	if ((flags & (kSyntaxItalic | kSyntaxQuote)) != 0
+		&& _HasItalic(style.font))
+		face |= B_ITALIC_FACE;
+	if ((flags & kSyntaxStrike) != 0)
+		face |= B_STRIKEOUT_FACE;
+	if ((flags & kSyntaxLink) != 0 && (flags & kSyntaxMarker) == 0)
+		face |= B_UNDERSCORE_FACE;
+	if ((flags & kSyntaxListMarker) != 0)
+		face |= B_BOLD_FACE;
+	style.font.SetFace(face != 0 ? face : B_REGULAR_FACE);
+
+	if ((flags & (kSyntaxMarker | kSyntaxURL)) != 0)
+		style.color = fMarkerColor;
+	else if ((flags & kSyntaxCode) != 0)
+		style.color = fCodeColor;
+	else if ((flags & (kSyntaxLink | kSyntaxListMarker)) != 0)
+		style.color = fLinkColor;
+	else if ((flags & kSyntaxQuote) != 0)
+		style.color = fQuoteColor;
+
+	return fStyles[flags] = style;
+}
+
+
+// Monospaced fonts often have no italic; asking for it would silently give
+// another font, so italic is only used when the family has it.
+bool
+MarkdownHighlighter::_HasItalic(const BFont& font) const
+{
+	font_family family;
+	font_style currentStyle;
+	font.GetFamilyAndStyle(&family, &currentStyle);
+
+	int32 count = count_font_styles(family);
+	for (int32 i = 0; i < count; i++) {
+		font_style style;
+		uint16 face;
+		uint32 flags;
+		if (get_font_style(family, i, &style, &face, &flags) == B_OK
+			&& (face & B_ITALIC_FACE) != 0)
+			return true;
+	}
+	return false;
+}

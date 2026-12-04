@@ -9,6 +9,8 @@
 #include <ctype.h>
 #include <string.h>
 
+#include <InterfaceDefs.h>
+#include <MessageRunner.h>
 #include <StringList.h>
 
 #include "Constants.h"
@@ -83,6 +85,8 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	BTextView(name),
 	fModified(false),
 	fEditorFont(be_fixed_font),
+	fShowFormatting(false),
+	fHighlightRunner(NULL),
 	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
 	SetStylable(false);
@@ -90,6 +94,33 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	SetDoesUndo(true);
 	SetInsets(8, 8, 8, 8);
 	SetFontAndColor(&fEditorFont);
+}
+
+
+MarkdownTextView::~MarkdownTextView()
+{
+	delete fHighlightRunner;
+}
+
+
+void
+MarkdownTextView::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case kMsgHighlight:
+			_Highlight();
+			break;
+
+		case B_COLORS_UPDATED:
+			fHighlighter.UpdateColors();
+			_Highlight();
+			BTextView::MessageReceived(message);
+			break;
+
+		default:
+			BTextView::MessageReceived(message);
+			break;
+	}
 }
 
 
@@ -104,7 +135,31 @@ void
 MarkdownTextView::SetEditorFont(const BFont& font)
 {
 	fEditorFont = font;
-	SetFontAndColor(&fEditorFont);
+	fHighlighter.SetBaseFont(font);
+
+	if (fShowFormatting)
+		_Highlight();
+	else
+		SetFontAndColor(&fEditorFont);
+}
+
+
+void
+MarkdownTextView::SetShowFormatting(bool show)
+{
+	if (show == fShowFormatting)
+		return;
+
+	fShowFormatting = show;
+	if (show) {
+		SetStylable(true);
+		_Highlight();
+	} else {
+		// Back to plain text: one font and color for everything.
+		SetStylable(false);
+		rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
+		SetFontAndColor(&fEditorFont, B_FONT_ALL, &color);
+	}
 }
 
 
@@ -155,6 +210,11 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
 
+	if (fShowFormatting) {
+		_ScheduleHighlight();
+		return;
+	}
+
 	// Text typed into an empty document takes BTextView's initial style,
 	// which can still be the system font. Make sure new text always uses
 	// the editor font.
@@ -180,6 +240,46 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
+
+	if (fShowFormatting)
+		_ScheduleHighlight();
+}
+
+
+// #pragma mark - Formatting display
+
+
+// Highlighting runs shortly after typing pauses, not on every key press.
+void
+MarkdownTextView::_ScheduleHighlight()
+{
+	delete fHighlightRunner;
+	BMessage message(kMsgHighlight);
+	fHighlightRunner = new BMessageRunner(BMessenger(this), &message,
+		100000, 1);
+}
+
+
+void
+MarkdownTextView::_Highlight()
+{
+	if (!fShowFormatting)
+		return;
+
+	int32 length = TextLength();
+	if (length == 0) {
+		// Sets the style that the next typed text will get.
+		rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
+		SetFontAndColor(&fEditorFont, B_FONT_ALL, &color);
+		return;
+	}
+
+	text_run_array* runs = fHighlighter.Highlight(Text(), length);
+	if (runs == NULL)
+		return;
+
+	SetRunArray(0, length, runs);
+	FreeRunArray(runs);
 }
 
 

@@ -64,6 +64,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	BWindow(frame, B_TRANSLATE("Untitled"), B_DOCUMENT_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fFontMenu(NULL),
+	fShowFormattingItem(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false)
@@ -78,7 +79,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(scrollView);
 
-	_UpdateEditorFont();
+	_ApplySettings();
 
 	if (ref != NULL)
 		_Load(*ref);
@@ -141,8 +142,8 @@ MainWindow::MessageReceived(BMessage* message)
 			fTextView->MakeFocus(true);
 			break;
 
-		case kMsgEditorFontChanged:
-			_UpdateEditorFont();
+		case kMsgSettingsChanged:
+			_ApplySettings();
 			break;
 
 		case B_CANCEL:
@@ -326,6 +327,12 @@ MainWindow::_BuildViewMenu()
 {
 	BMenu* menu = new BMenu(B_TRANSLATE("View"));
 
+	fShowFormattingItem = new BMenuItem(B_TRANSLATE("Show formatting"),
+		new BMessage(kMsgToggleFormatting), 'F', B_SHIFT_KEY);
+	fShowFormattingItem->SetTarget(be_app);
+	menu->AddItem(fShowFormattingItem);
+	menu->AddSeparatorItem();
+
 	// The font only changes how the text is displayed, never the file.
 	fFontMenu = new BMenu(B_TRANSLATE("Font"));
 	fFontMenu->SetRadioMode(true);
@@ -354,15 +361,19 @@ MainWindow::_BuildViewMenu()
 
 
 void
-MainWindow::_UpdateEditorFont()
+MainWindow::_ApplySettings()
 {
-	int32 type = static_cast<App*>(be_app)->AppSettings().EditorFont();
+	const Settings& settings = static_cast<App*>(be_app)->AppSettings();
+	int32 type = settings.EditorFont();
 
 	fTextView->SetEditorFont(editor_font(type));
+	fTextView->SetShowFormatting(settings.ShowFormatting());
 
 	BMenuItem* item = fFontMenu != NULL ? fFontMenu->ItemAt(type) : NULL;
 	if (item != NULL)
 		item->SetMarked(true);
+	if (fShowFormattingItem != NULL)
+		fShowFormattingItem->SetMarked(settings.ShowFormatting());
 }
 
 

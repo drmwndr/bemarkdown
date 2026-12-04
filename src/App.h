@@ -32,6 +32,8 @@ private:
 			void				_ApplyLanguage();
 			void				_SetLanguage(const char* language);
 			void				_SetEditorFont(int32 font);
+			void				_ToggleFormatting();
+			void				_BroadcastSettings();
 			void				_NewWindow(const entry_ref* ref);
 			void				_ShowOpenPanel();
 

@@ -95,6 +95,10 @@ App::MessageReceived(BMessage* message)
 			_SetEditorFont(message->GetInt32("font", kEditorFontMonospaced));
 			break;
 
+		case kMsgToggleFormatting:
+			_ToggleFormatting();
+			break;
+
 		case kMsgSetLanguage:
 		{
 			const char* language = message->GetString("language", "");
@@ -158,17 +162,32 @@ App::_SetLanguage(const char* language)
 }
 
 
-// The editor font is shared by all windows: save it and tell every open
-// document window to switch.
+// View settings are shared by all windows: save them and tell every open
+// document window to update.
 void
 App::_SetEditorFont(int32 font)
 {
 	fSettings.SetEditorFont(font);
 	fSettings.Save();
+	_BroadcastSettings();
+}
 
+
+void
+App::_ToggleFormatting()
+{
+	fSettings.SetShowFormatting(!fSettings.ShowFormatting());
+	fSettings.Save();
+	_BroadcastSettings();
+}
+
+
+void
+App::_BroadcastSettings()
+{
 	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
 		if (dynamic_cast<MainWindow*>(window) != NULL)
-			window->PostMessage(kMsgEditorFontChanged);
+			window->PostMessage(kMsgSettingsChanged);
 	}
 }
 
