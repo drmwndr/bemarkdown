@@ -30,6 +30,10 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   in the preview: C/C++, Python, shell, JavaScript/TypeScript, JSON, YAML, SQL,
   HTML/XML, CSS, Ruby, Rust, PHP, x86 assembly, Mermaid, and the Haiku
   formats Jamfile, `.rdef` and HaikuPorts recipes
+- lists and quotes continue when you press Enter; Enter on an empty item
+  ends the list
+- local images shown in the preview (paths relative to the document)
+- outline of the headings (View > Show outline) to jump around the document
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
   system language by default, or the one chosen in the **Language** menu
 
