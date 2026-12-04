@@ -32,6 +32,7 @@
 #include <SpaceLayoutItem.h>
 #include <StringView.h>
 #include <String.h>
+#include <ToolTip.h>
 
 #include <algorithm>
 #include <math.h>
@@ -566,6 +567,46 @@ MainWindow::_ApplySettings()
 }
 
 
+// A tooltip that is exactly as big as its text. Haiku's standard text
+// tooltip (BTextToolTip) uses a BTextView, which can leave a lot of empty
+// space after and around short texts like "New".
+class LabelToolTip : public BToolTip {
+public:
+	LabelToolTip(const char* text)
+	{
+		fView = new LabelView(text);
+	}
+
+	virtual ~LabelToolTip()
+	{
+		delete fView;
+	}
+
+	virtual BView* View() const
+	{
+		return fView;
+	}
+
+private:
+	class LabelView : public BStringView {
+	public:
+		LabelView(const char* text)
+			:
+			BStringView("tool tip text", text)
+		{
+		}
+
+		virtual void AttachedToWindow()
+		{
+			BStringView::AttachedToWindow();
+			AdoptParentColors();
+		}
+	};
+
+	BStringView*	fView;
+};
+
+
 // The toolbar buttons show vector icons in the style of classic BeOS
 // icons. The icons are drawn by artwork/make_toolbar_icons.py and stored in
 // the application's resources. Each button has a tooltip.
@@ -627,7 +668,9 @@ MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
 	BButton* button = new BButton(iconName, NULL, new BMessage(command));
 	button->SetFlat(true);
 	button->SetFlags(button->Flags() & ~B_NAVIGABLE);
-	button->SetToolTip(toolTip);
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
 	if (target != NULL)
 		button->SetTarget(target);
 
