@@ -103,6 +103,12 @@ App::MessageReceived(BMessage* message)
 			_ToggleHideMarkers();
 			break;
 
+		case kMsgToggleLineBreaks:
+			fSettings.SetKeepLineBreaks(!fSettings.KeepLineBreaks());
+			fSettings.Save();
+			_BroadcastSettings();
+			break;
+
 		case kMsgTogglePreview:
 			fSettings.SetShowPreview(!fSettings.ShowPreview());
 			fSettings.Save();

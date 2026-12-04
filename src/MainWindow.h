@@ -54,6 +54,7 @@ private:
 			BMenuItem*			fShowFormattingItem;
 			BMenuItem*			fHideMarkersItem;
 			BMenuItem*			fShowPreviewItem;
+			BMenuItem*			fLineBreaksItem;
 			MarkdownPreview*	fPreview;
 			BScrollView*		fPreviewScroll;
 			BMessageRunner*		fPreviewRunner;

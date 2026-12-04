@@ -15,7 +15,8 @@
 
 MarkdownPreview::MarkdownPreview(const char* name)
 	:
-	BTextView(name)
+	BTextView(name),
+	fKeepLineBreaks(true)
 {
 	MakeEditable(false);
 	SetStylable(true);
@@ -44,13 +45,24 @@ MarkdownPreview::SetBaseFont(const BFont& font)
 
 
 void
+MarkdownPreview::SetKeepLineBreaks(bool keep)
+{
+	if (keep == fKeepLineBreaks)
+		return;
+	fKeepLineBreaks = keep;
+	Render(fMarkdown.String(), fMarkdown.Length());
+}
+
+
+void
 MarkdownPreview::Render(const char* markdown, int32 length)
 {
 	if (markdown != fMarkdown.String())
 		fMarkdown.SetTo(markdown, length);
 
 	RenderedMarkdown rendered;
-	render_markdown(fMarkdown.String(), fMarkdown.Length(), rendered);
+	render_markdown(fMarkdown.String(), fMarkdown.Length(), rendered,
+		fKeepLineBreaks);
 
 	// Keep the reading position while the text is replaced.
 	BPoint scroll = Bounds().LeftTop();

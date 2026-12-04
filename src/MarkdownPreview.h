@@ -20,6 +20,7 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				SetBaseFont(const BFont& font);
+			void				SetKeepLineBreaks(bool keep);
 			void				Render(const char* markdown, int32 length);
 
 			// Scrolls to the same relative position as the editor, from 0
@@ -29,6 +30,7 @@ public:
 private:
 			MarkdownHighlighter	fHighlighter;
 			BString				fMarkdown;
+			bool				fKeepLineBreaks;
 };
 
 

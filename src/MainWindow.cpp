@@ -69,6 +69,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
 	fShowPreviewItem(NULL),
+	fLineBreaksItem(NULL),
 	fPreviewRunner(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
@@ -385,6 +386,11 @@ MainWindow::_BuildViewMenu()
 		new BMessage(kMsgTogglePreview), 'P', B_SHIFT_KEY);
 	fShowPreviewItem->SetTarget(be_app);
 	menu->AddItem(fShowPreviewItem);
+
+	fLineBreaksItem = new BMenuItem(B_TRANSLATE("Keep line breaks in preview"),
+		new BMessage(kMsgToggleLineBreaks));
+	fLineBreaksItem->SetTarget(be_app);
+	menu->AddItem(fLineBreaksItem);
 	menu->AddSeparatorItem();
 
 	// The font only changes how the text is displayed, never the file.
@@ -433,8 +439,13 @@ MainWindow::_ApplySettings()
 		fPreview->Render(fTextView->Text(), fTextView->TextLength());
 	} else if (!settings.ShowPreview() && !previewHidden)
 		fPreviewScroll->Hide();
+	fPreview->SetKeepLineBreaks(settings.KeepLineBreaks());
 	if (fShowPreviewItem != NULL)
 		fShowPreviewItem->SetMarked(settings.ShowPreview());
+	if (fLineBreaksItem != NULL) {
+		fLineBreaksItem->SetMarked(settings.KeepLineBreaks());
+		fLineBreaksItem->SetEnabled(settings.ShowPreview());
+	}
 	fTextView->SetHideMarkers(settings.HideMarkers());
 	fTextView->SetShowFormatting(settings.ShowFormatting());
 

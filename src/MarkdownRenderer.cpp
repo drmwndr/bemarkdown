@@ -42,6 +42,7 @@ struct Renderer {
 	int						pendingBreaks;
 	bool					itemStart;
 	bool					inCodeBlock;
+	bool					keepLineBreaks;
 
 	// Tables are collected first, then written with aligned columns.
 	bool					inTable;
@@ -57,6 +58,7 @@ struct Renderer {
 		pendingBreaks(0),
 		itemStart(false),
 		inCodeBlock(false),
+		keepLineBreaks(true),
 		inTable(false),
 		headerRows(0),
 		inHeader(false)
@@ -230,6 +232,10 @@ Renderer::Text(MD_TEXTTYPE type, const char* text, size_t size)
 			return;
 
 		case MD_TEXT_SOFTBR:
+			if (keepLineBreaks) {
+				Break(1);
+				return;
+			}
 			Flush();
 			Append(" ", flags);
 			return;
@@ -549,12 +555,14 @@ text(MD_TEXTTYPE type, const MD_CHAR* text, MD_SIZE size, void* userData)
 
 
 bool
-render_markdown(const char* text, int32_t length, RenderedMarkdown& result)
+render_markdown(const char* text, int32_t length, RenderedMarkdown& result,
+	bool keepLineBreaks)
 {
 	result.text.clear();
 	result.runs.clear();
 
 	Renderer renderer(result);
+	renderer.keepLineBreaks = keepLineBreaks;
 
 	MD_PARSER parser;
 	memset(&parser, 0, sizeof(parser));

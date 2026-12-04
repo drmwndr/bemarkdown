@@ -28,6 +28,7 @@ enum {
 	kMsgToggleHideMarkers	= 'tghm',
 	kMsgHighlight		= 'hilt',
 	kMsgTogglePreview	= 'tgpv',
+	kMsgToggleLineBreaks	= 'tglb',
 	kMsgTextChanged		= 'txch',
 	kMsgEditorScrolled	= 'edsc',
 	kMsgUpdatePreview	= 'uppv',

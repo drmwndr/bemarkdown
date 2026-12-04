@@ -31,8 +31,10 @@ struct RenderedMarkdown {
 };
 
 
+// Standard Markdown joins the lines of a paragraph ("soft breaks"); with
+// keepLineBreaks, every line break of the text is kept, like in a notepad.
 bool render_markdown(const char* text, int32_t length,
-	RenderedMarkdown& result);
+	RenderedMarkdown& result, bool keepLineBreaks = true);
 
 
 #endif	// MARKDOWN_RENDERER_H

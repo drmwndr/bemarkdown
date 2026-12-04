@@ -39,6 +39,13 @@ public:
 			bool				ShowPreview() const { return fShowPreview; }
 			void				SetShowPreview(bool show)
 									{ fShowPreview = show; }
+
+			// In the preview, keep every line break as typed instead of
+			// joining the lines of a paragraph (standard Markdown).
+			bool				KeepLineBreaks() const
+									{ return fKeepLineBreaks; }
+			void				SetKeepLineBreaks(bool keep)
+									{ fKeepLineBreaks = keep; }
 			void				SetHideMarkers(bool hide)
 									{ fHideMarkers = hide; }
 
@@ -48,6 +55,7 @@ private:
 			bool				fShowFormatting;
 			bool				fHideMarkers;
 			bool				fShowPreview;
+			bool				fKeepLineBreaks;
 };
 
 
