@@ -18,6 +18,7 @@
 #include <Font.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
+#include <IconUtils.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
 #include <MenuBar.h>
@@ -565,9 +566,9 @@ MainWindow::_ApplySettings()
 }
 
 
-// The toolbar buttons show 16 x 16 pixel icons in the style of BeOS R5.
-// The icons are drawn by artwork/make_toolbar_icons.py and stored in the
-// application's resources. Each button has a tooltip.
+// The toolbar buttons show vector icons in the style of classic BeOS
+// icons. The icons are drawn by artwork/make_toolbar_icons.py and stored in
+// the application's resources. Each button has a tooltip.
 BView*
 MainWindow::_BuildToolBar()
 {
@@ -615,10 +616,10 @@ MainWindow::_BuildToolBar()
 }
 
 
-// Adds a flat button showing the icon named "toolbar:<iconName>" from the
-// resources: 16 x 16 pixels in B_RGBA32. With a big system font the icon is
-// enlarged 2 or 3 times, pixel by pixel, so it stays sharp like on BeOS.
-// If the icon can't be loaded, the button shows its tooltip text instead.
+// Adds a flat button showing the vector icon named "toolbar:<iconName>"
+// from the resources. The icon grows with the system font size (24 pixels
+// at the default 12 point font). If the icon can't be loaded, the button
+// shows its tooltip text instead, so it is still usable.
 void
 MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
 	uint32 command, const char* toolTip, BHandler* target)
@@ -630,31 +631,23 @@ MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
 	if (target != NULL)
 		button->SetTarget(target);
 
-	const int32 kIconSize = 16;
-	int32 scale = std::max(1, (int32)roundf(be_plain_font->Size() / 12.0f));
-	int32 size = kIconSize * scale;
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 
 	BString resourceName("toolbar:");
 	resourceName << iconName;
 	size_t dataSize = 0;
-	const uint8* data = NULL;
+	const void* data = NULL;
 	BResources* resources = be_app->AppResources();
 	if (resources != NULL) {
-		data = (const uint8*)resources->LoadResource('RAWT',
+		data = resources->LoadResource(B_VECTOR_ICON_TYPE,
 			resourceName.String(), &dataSize);
 	}
 
 	BBitmap icon(BRect(0, 0, size - 1, size - 1), 0, B_RGBA32);
-	if (data != NULL && dataSize == (size_t)(kIconSize * kIconSize * 4)
-		&& icon.InitCheck() == B_OK) {
-		uint8* bits = (uint8*)icon.Bits();
-		int32 bytesPerRow = icon.BytesPerRow();
-		for (int32 y = 0; y < size; y++) {
-			for (int32 x = 0; x < size; x++) {
-				memcpy(bits + y * bytesPerRow + x * 4,
-					data + ((y / scale) * kIconSize + x / scale) * 4, 4);
-			}
-		}
+	if (data != NULL && icon.InitCheck() == B_OK
+		&& BIconUtils::GetVectorIcon((const uint8*)data, dataSize, &icon)
+			== B_OK) {
 		// SetIcon() keeps its own copy of the bitmap.
 		button->SetIcon(&icon);
 		float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
