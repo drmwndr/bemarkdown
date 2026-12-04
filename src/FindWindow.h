@@ -44,8 +44,9 @@ enum {
 };
 
 
-// A small floating window over its document, in the style of the BeOS
-// find panels. Closing it keeps the last search, so Find next still works.
+// A small window with a normal tab that stays over its document, like the
+// StyledEdit Find window. Closing it keeps the last search, so Find next
+// still works.
 class FindWindow : public BWindow {
 public:
 								FindWindow(BWindow* document,
