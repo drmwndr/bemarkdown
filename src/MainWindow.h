@@ -59,6 +59,7 @@ private:
 			BMenuItem*			fLineBreaksItem;
 			MarkdownPreview*	fPreview;
 			BStringView*		fStatusView;
+			BStringView*		fCountView;
 			BScrollView*		fPreviewScroll;
 			BMessageRunner*		fPreviewRunner;
 			BFilePanel*			fSavePanel;

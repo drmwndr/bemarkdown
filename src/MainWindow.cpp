@@ -87,6 +87,9 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	BFont statusFont(be_plain_font);
 	statusFont.SetSize(ceilf(statusFont.Size() * 0.9f));
 	fStatusView->SetFont(&statusFont);
+	fCountView = new BStringView("count", "");
+	fCountView->SetFont(&statusFont);
+	fCountView->SetAlignment(B_ALIGN_RIGHT);
 
 	BScrollView* scrollView = new BScrollView("scroll", fTextView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
@@ -105,6 +108,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 						B_USE_HALF_ITEM_INSETS, 2)
 					.Add(fStatusView)
 					.AddGlue()
+					.Add(fCountView)
 				.End()
 			.End()
 			.Add(fPreviewScroll, 1.0f)
@@ -287,6 +291,20 @@ MainWindow::_UpdateStatus()
 
 	if (status != fStatusView->Text())
 		fStatusView->SetText(status);
+
+	// Total characters of the document (not bytes), on the right.
+	int32 length = fTextView->TextLength();
+	int32 characters = 0;
+	for (int32 i = 0; i < length; i++) {
+		if (((uint8)text[i] & 0xC0) != 0x80)
+			characters++;
+	}
+	BString count(B_TRANSLATE("%count% characters"));
+	number = "";
+	number << characters;
+	count.ReplaceFirst("%count%", number);
+	if (count != fCountView->Text())
+		fCountView->SetText(count);
 }
 
 
