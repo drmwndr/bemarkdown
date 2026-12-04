@@ -10,8 +10,7 @@ licenses {
 	"MIT"
 }
 copyrights {
-	"2026 BeMarkDown authors"
-	"2016-2026 Martin Mitáš (md4c)"
+	"2026 drmwndr (Francisco Malheiros)"
 }
 provides {
 	bemarkdown = @VERSION@

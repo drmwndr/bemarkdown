@@ -201,6 +201,21 @@ App::AboutRequested()
 	};
 	about->AddText(B_TRANSLATE("Source code and bug reports:"), website);
 
+	// BeMarkDown's license and those of the software it includes. The MIT
+	// license of md4c (the Markdown parser of the preview) asks for its
+	// copyright notice to be kept.
+	BString ownLicense;
+	ownLicense << kAppName << ": " << kAppLicense;
+	BString md4cLicense;
+	md4cLicense << "md4c " B_UTF8_COPYRIGHT " 2016-2026 Martin Mitáš: "
+		"MIT License";
+	const char* licenses[] = {
+		ownLicense.String(),
+		md4cLicense.String(),
+		NULL
+	};
+	about->AddText(B_TRANSLATE("Licenses:"), licenses);
+
 	_FitAboutWindow(about);
 
 	fAboutWindow = BMessenger(about);
