@@ -1,0 +1,106 @@
+1	Japanese	application/x-vnd.BeMarkDown	3162799341
+A Markdown editor for Haiku, inspired by the design of BeOS.	App		BeOS のデザインにならった Haiku 用の Markdown エディター。
+Authored by: %author%	App		作者: %author%
+Made with help from Claude	App		Claude の協力で作成
+Free software, distributed under the terms of the %license%.	App		%license% の条件のもとで配布されるフリーソフトウェアです。
+Source code and bug reports:	App		ソースコードとバグ報告:
+Markdown document	App		Markdown 文書
+The new language will be used the next time BeMarkDown is started.	App		新しい言語は次回 BeMarkDown を起動したときに使われます。
+OK	App		OK
+Untitled	MainWindow		無題
+Column %number%	MainWindow	Header of a new table; %number% is the column number	列 %number%
+Save changes to \"%name%\" before closing?	MainWindow		閉じる前に \"%name%\" への変更を保存しますか?
+Cancel	MainWindow		キャンセル
+Don't save	MainWindow		保存しない
+Save	MainWindow		保存
+Line %line%, column %column%	MainWindow		%line% 行、%column% 列
+%count% characters	MainWindow		%count% 文字
+File	MainWindow		ファイル
+New	MainWindow		新規
+Open…	MainWindow		開く…
+Save as…	MainWindow		名前を付けて保存…
+About BeMarkDown	MainWindow		BeMarkDown について
+Close	MainWindow		閉じる
+Quit	MainWindow		終了
+Edit	MainWindow		編集
+Undo	MainWindow		元に戻す
+Cut	MainWindow		切り取り
+Copy	MainWindow		コピー
+Paste	MainWindow		貼り付け
+Select all	MainWindow		すべて選択
+Format	MainWindow		書式
+Bold	MainWindow		太字
+Italic	MainWindow		斜体
+Strikethrough	MainWindow		取り消し線
+Code	MainWindow		コード
+Heading 1	MainWindow		見出し 1
+Heading 2	MainWindow		見出し 2
+Heading 3	MainWindow		見出し 3
+Bulleted list	MainWindow		箇条書き
+Numbered list	MainWindow		番号付きリスト
+Quote	MainWindow		引用
+Link	MainWindow		リンク
+Horizontal rule	MainWindow		水平線
+Table…	MainWindow		表…
+View	MainWindow		表示
+Show formatting	MainWindow		書式を表示
+Hide Markdown symbols	MainWindow		Markdown 記号を隠す
+Show preview	MainWindow		プレビューを表示
+Keep line breaks in preview	MainWindow		プレビューで改行を保持
+Font	MainWindow		フォント
+Monospaced	MainWindow		等幅
+Serif	MainWindow		セリフ
+Sans serif	MainWindow		サンセリフ
+Table	MainWindow		表
+Could not open the file.	MainWindow		ファイルを開けませんでした。
+Could not save the file.	MainWindow		ファイルを保存できませんでした。
+OK	MainWindow		OK
+Insert table	TableDialog		表を挿入
+Choose the size	TableDialog		サイズを選択
+Columns:	TableDialog		列:
+Rows:	TableDialog		行:
+Insert	TableDialog		挿入
+Open	MainWindow		開く
+Code block in a language	MainWindow		言語を指定したコードブロック
+No languages found	MainWindow		言語が見つかりません
+Increase indent	MainWindow		インデントを増やす
+Decrease indent	MainWindow		インデントを減らす
+Show outline	MainWindow		アウトラインを表示
+Find and replace	FindWindow		検索と置換
+Find:	FindWindow		検索:
+Replace with:	FindWindow		置換後:
+Search as:	FindWindow		検索方法:
+Plain text	FindWindow		プレーンテキスト
+Wildcards (* and ?)	FindWindow		ワイルドカード (* と ?)
+Regular expression	FindWindow		正規表現
+Match case	FindWindow		大文字と小文字を区別
+Wrap around	FindWindow		末尾から先頭に戻る
+Search backwards	FindWindow		後方を検索
+Find	FindWindow		検索
+Replace	FindWindow		置換
+Replace all	FindWindow		すべて置換
+Find…	MainWindow		検索…
+Find next	MainWindow		次を検索
+Find previous	MainWindow		前を検索
+Find selection	MainWindow		選択範囲を検索
+Replace…	MainWindow		置換…
+Not found.	MainWindow		見つかりません。
+Replaced 1 occurrence.	MainWindow		1 か所を置換しました。
+Replaced %count% occurrences.	MainWindow		%count% か所を置換しました。
+The regular expression is not valid.	MainWindow		正規表現が正しくありません。
+The search is too complex.	MainWindow		検索が複雑すぎます。
+Preferences…	MainWindow		設定…
+Preferences	PreferencesWindow		設定
+Language:	PreferencesWindow		言語:
+System language	PreferencesWindow		システムの言語
+When the editor opens	PreferencesWindow		エディターを開いたとき
+Show formatting	PreferencesWindow		書式を表示
+Hide Markdown symbols	PreferencesWindow		Markdown 記号を隠す
+Show preview	PreferencesWindow		プレビューを表示
+Keep line breaks in preview	PreferencesWindow		プレビューで改行を保持
+Font:	PreferencesWindow		フォント:
+Monospaced	PreferencesWindow		等幅
+Serif	PreferencesWindow		セリフ
+Sans serif	PreferencesWindow		サンセリフ
+These are also in the View menu.	PreferencesWindow		これらは「表示」メニューにもあります。
+Show outline	PreferencesWindow		アウトラインを表示
