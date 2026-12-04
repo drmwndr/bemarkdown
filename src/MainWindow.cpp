@@ -594,16 +594,8 @@ BMenu*
 MainWindow::_BuildFormatMenu()
 {
 	// Shortcuts use the Command key (Alt by default on Haiku).
+	// Same order as the toolbar.
 	BMenu* menu = new BMenu(B_TRANSLATE("Format"));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
-		new BMessage(kMsgFormatBold), 'B'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
-		new BMessage(kMsgFormatItalic), 'I'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
-		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
-		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
-	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 1"),
 		new BMessage(kMsgFormatHeading1), '1'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 2"),
@@ -611,23 +603,33 @@ MainWindow::_BuildFormatMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 3"),
 		new BMessage(kMsgFormatHeading3), '3'));
 	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
+		new BMessage(kMsgFormatBold), 'B'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
+		new BMessage(kMsgFormatItalic), 'I'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
+		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
+		new BMessage(kMsgFormatLink), 'K'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
+		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
+		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Decrease indent"),
+		new BMessage(kMsgFormatOutdent), '['));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Increase indent"),
+		new BMessage(kMsgFormatIndent), ']'));
+	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Bulleted list"),
 		new BMessage(kMsgFormatBulletList), 'L', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Numbered list"),
 		new BMessage(kMsgFormatNumberedList), 'N', B_SHIFT_KEY));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
-		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Increase indent"),
-		new BMessage(kMsgFormatIndent), ']'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Decrease indent"),
-		new BMessage(kMsgFormatOutdent), '['));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
-		new BMessage(kMsgFormatLink), 'K'));
-	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
-		new BMessage(kMsgFormatRule)));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Table…"),
 		new BMessage(kMsgFormatTable), 'T', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
+		new BMessage(kMsgFormatRule)));
 	return menu;
 }
 
