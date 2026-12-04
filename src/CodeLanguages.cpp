@@ -162,6 +162,13 @@ starts_with(const char* text, int32_t position, int32_t end,
 }
 
 
+bool
+compare_names(const CodeLanguage* a, const CodeLanguage* b)
+{
+	return lowercase(a->name) < lowercase(b->name);
+}
+
+
 }	// namespace
 
 
@@ -204,6 +211,20 @@ find_code_language(const char* name, size_t length)
 	std::map<std::string, const CodeLanguage*>::iterator found
 		= aliases().find(lowercase(std::string(name, length)));
 	return found != aliases().end() ? found->second : NULL;
+}
+
+
+std::vector<const CodeLanguage*>
+code_languages()
+{
+	std::set<const CodeLanguage*> used;
+	std::map<std::string, const CodeLanguage*>::iterator it;
+	for (it = aliases().begin(); it != aliases().end(); ++it)
+		used.insert(it->second);
+
+	std::vector<const CodeLanguage*> list(used.begin(), used.end());
+	std::sort(list.begin(), list.end(), compare_names);
+	return list;
 }
 
 

@@ -77,6 +77,10 @@ int load_code_languages(const char* directory);
 // Finds a language by the name written after ``` (case is ignored).
 const CodeLanguage* find_code_language(const char* name, size_t length);
 
+// Every language that can be used, sorted by name, without the ones that
+// a later file replaced.
+std::vector<const CodeLanguage*> code_languages();
+
 // Sets the token kind of every byte of text[start, end) in tokens, which
 // must have room for end - start values.
 void tokenize_code(const CodeLanguage& language, const char* text,

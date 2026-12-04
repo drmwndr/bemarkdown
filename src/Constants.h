@@ -54,7 +54,9 @@ enum {
 	kMsgFormatLink			= 'flnk',
 	kMsgFormatRule			= 'frul',
 	kMsgFormatTable			= 'ftbl',	// opens the table dialog
-	kMsgInsertTable			= 'intb'	// sent by the table dialog
+	kMsgInsertTable			= 'intb',	// sent by the table dialog
+	kMsgCodeLanguageMenu	= 'fclm',	// opens the list of code languages
+	kMsgInsertCodeBlock		= 'incb'	// "language": name written after ```
 };
 
 

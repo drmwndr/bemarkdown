@@ -21,6 +21,7 @@
 #include <IconUtils.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
+#include <PopUpMenu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
@@ -40,6 +41,7 @@
 #include <string.h>
 
 #include "App.h"
+#include "CodeLanguages.h"
 #include "Constants.h"
 #include "EditorFont.h"
 #include "MarkdownPreview.h"
@@ -195,6 +197,19 @@ MainWindow::MessageReceived(BMessage* message)
 			(new TableDialog(this, where))->Show();
 			break;
 		}
+
+		case kMsgCodeLanguageMenu:
+		{
+			BView* source = NULL;
+			if (message->FindPointer("source", (void**)&source) == B_OK)
+				_ShowCodeLanguages(source);
+			break;
+		}
+
+		case kMsgInsertCodeBlock:
+			fTextView->InsertCodeBlock(message->GetString("language", ""));
+			fTextView->MakeFocus(true);
+			break;
 
 		case kMsgInsertTable:
 			fTextView->InsertTable(message->GetInt32("columns", 3),
@@ -567,6 +582,34 @@ MainWindow::_ApplySettings()
 }
 
 
+// A narrow flat button with a small arrow pointing down, placed next to a
+// toolbar button to open a menu of choices for it.
+class MenuArrowButton : public BButton {
+public:
+	MenuArrowButton(BMessage* message)
+		:
+		BButton("menu arrow", NULL, message)
+	{
+		SetFlat(true);
+		SetFlags(Flags() & ~B_NAVIGABLE);
+	}
+
+	virtual void Draw(BRect updateRect)
+	{
+		BButton::Draw(updateRect);
+
+		BRect bounds = Bounds();
+		float size = ceilf(bounds.Width() * 0.6f);
+		BRect arrow(0, 0, size, size);
+		arrow.OffsetTo(floorf(bounds.left + (bounds.Width() - size) / 2),
+			floorf(bounds.top + (bounds.Height() - size) / 2));
+		rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+		be_control_look->DrawArrowShape(this, arrow, updateRect, base,
+			BControlLook::B_DOWN_ARROW, 0, B_DARKEN_MAX_TINT);
+	}
+};
+
+
 // A tooltip that is exactly as big as its text. Haiku's standard text
 // tooltip (BTextToolTip) uses a BTextView, which can leave a lot of empty
 // space after and around short texts like "New".
@@ -638,6 +681,8 @@ MainWindow::_BuildToolBar()
 	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
 		B_TRANSLATE("Strikethrough"));
 	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
+	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
+		B_TRANSLATE("Code block in a language"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
 	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
@@ -700,6 +745,55 @@ MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
 		button->SetLabel(toolTip);
 
 	layout->AddView(button);
+}
+
+
+// Adds a narrow arrow button, as tall as the toolbar buttons, that opens a
+// menu for the button before it.
+void
+MainWindow::_AddMenuArrow(BGroupLayout* layout, uint32 command,
+	const char* toolTip)
+{
+	MenuArrowButton* button = new MenuArrowButton(new BMessage(command));
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
+
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
+	float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+	button->SetExplicitSize(BSize(ceilf(size / 2.0f) + spacing,
+		size + 2 * spacing));
+	layout->AddView(button);
+}
+
+
+// Shows the languages that have syntax highlighting under the arrow button.
+// Choosing one sends kMsgInsertCodeBlock with its name.
+void
+MainWindow::_ShowCodeLanguages(BView* source)
+{
+	BPopUpMenu* menu = new BPopUpMenu("code languages", false, false);
+	std::vector<const CodeLanguage*> list = code_languages();
+	for (size_t i = 0; i < list.size(); i++) {
+		const CodeLanguage* language = list[i];
+		BMessage* message = new BMessage(kMsgInsertCodeBlock);
+		message->AddString("language", language->aliases.empty()
+			? language->name.c_str() : language->aliases[0].c_str());
+		menu->AddItem(new BMenuItem(language->name.c_str(), message));
+	}
+	if (list.empty()) {
+		BMenuItem* item = new BMenuItem(
+			B_TRANSLATE("No languages found"), NULL);
+		item->SetEnabled(false);
+		menu->AddItem(item);
+	}
+	menu->SetTargetForItems(this);
+	menu->SetAsyncAutoDestruct(true);
+
+	BPoint where = source->Bounds().LeftBottom() + BPoint(0, 1);
+	source->ConvertToScreen(&where);
+	menu->Go(where, true, true, true);
 }
 
 

@@ -660,6 +660,42 @@ MarkdownTextView::InsertTable(int32 columns, int32 rows,
 
 
 void
+MarkdownTextView::InsertCodeBlock(const char* language)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+
+	BString fence("```");
+	fence << language;
+
+	if (start != end) {
+		// Put the selected lines in the block, keeping them selected.
+		int32 lineStart, lineEnd;
+		_GetLineRange(start, end, lineStart, lineEnd);
+		BString block = _TextRange(lineStart, lineEnd);
+		BString result;
+		result << fence << "\n" << block << "\n```";
+		int32 blockStart = fence.Length() + 1;
+		_Replace(lineStart, lineEnd, result, blockStart,
+			blockStart + block.Length());
+		return;
+	}
+
+	// An empty block on its own lines, with the cursor inside it.
+	const char* text = Text();
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n";
+	result << fence << "\n";
+	int32 cursor = result.Length();
+	result << "\n```";
+	if (start >= TextLength() || text[start] != '\n')
+		result << "\n";
+	_Replace(start, end, result, cursor, cursor);
+}
+
+
+void
 MarkdownTextView::_InsertRule()
 {
 	int32 start, end;

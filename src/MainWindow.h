@@ -45,6 +45,9 @@ private:
 									const char* iconName, uint32 command,
 									const char* toolTip,
 									BHandler* target = NULL);
+			void				_AddMenuArrow(BGroupLayout* layout,
+									uint32 command, const char* toolTip);
+			void				_ShowCodeLanguages(BView* source);
 			status_t			_Load(const entry_ref& ref);
 			status_t			_Save();
 			void				_SaveAs();
