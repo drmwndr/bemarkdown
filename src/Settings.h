@@ -32,10 +32,16 @@ public:
 			void				SetShowFormatting(bool show)
 									{ fShowFormatting = show; }
 
+			// With formatting shown, hide the Markdown symbols.
+			bool				HideMarkers() const { return fHideMarkers; }
+			void				SetHideMarkers(bool hide)
+									{ fHideMarkers = hide; }
+
 private:
 			BString				fLanguage;
 			int32				fEditorFont;
 			bool				fShowFormatting;
+			bool				fHideMarkers;
 };
 
 

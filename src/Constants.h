@@ -25,6 +25,7 @@ enum {
 	kMsgSetEditorFont	= 'stfn',
 	kMsgSettingsChanged	= 'stch',
 	kMsgToggleFormatting	= 'tgfm',
+	kMsgToggleHideMarkers	= 'tghm',
 	kMsgHighlight		= 'hilt',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.

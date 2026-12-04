@@ -18,8 +18,9 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   (each one toggles on and off and can be undone)
 - choice of display font in the View menu: monospaced, serif or sans serif
 - optional formatting while you edit (View > Show formatting): headings,
-  emphasis, code, links, lists and quotes are shown with fonts and colors,
-  while the Markdown symbols stay visible
+  emphasis, code, links, lists and quotes are shown with fonts and colors;
+  the Markdown symbols can be hidden (View > Hide Markdown symbols) and
+  reappear only on the line being edited
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
   system language by default, or the one chosen in the **Language** menu
 
@@ -61,7 +62,8 @@ para arquivos Markdown: uma janela por documento, menus Arquivo e Editar com
 atalhos no estilo BeOS, barra de ferramentas e menu Formatar (títulos, negrito,
 itálico, tachado, código, listas, citação, link e linha horizontal), escolha
 da fonte de exibição (monoespaçada, serifada ou sem serifa), opção de ver a
-formatação enquanto edita (Exibir > Mostrar formatação), abertura de arquivos pelo Tracker, salvamento como
+formatação enquanto edita (Exibir > Mostrar formatação), com os símbolos do
+Markdown escondidos fora da linha em edição, abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
 inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
 **Idioma**).

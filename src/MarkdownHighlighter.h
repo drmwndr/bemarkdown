@@ -23,9 +23,15 @@ public:
 			void				SetBaseFont(const BFont& font);
 			void				UpdateColors();
 
+			// Hides the Markdown symbols, except in [revealStart, revealEnd)
+			// passed to Highlight(), so the text reads like formatted text.
+			void				SetHideMarkers(bool hide);
+
 			// Returns a run array for the whole text, to be freed with
 			// BTextView::FreeRunArray(), or NULL if text is empty.
-			text_run_array*		Highlight(const char* text, int32 length);
+			text_run_array*		Highlight(const char* text, int32 length,
+									int32 revealStart = 0,
+									int32 revealEnd = 0);
 
 private:
 			struct Style {
@@ -37,6 +43,8 @@ private:
 			bool				_HasItalic(const BFont& font) const;
 
 			BFont				fBaseFont;
+			bool				fHideMarkers;
+			rgb_color			fBackgroundColor;
 			rgb_color			fTextColor;
 			rgb_color			fMarkerColor;
 			rgb_color			fCodeColor;

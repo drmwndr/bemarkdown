@@ -48,6 +48,7 @@ private:
 			MarkdownTextView*	fTextView;
 			BMenu*				fFontMenu;
 			BMenuItem*			fShowFormattingItem;
+			BMenuItem*			fHideMarkersItem;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;

@@ -1,4 +1,4 @@
-1	French	application/x-vnd.BeMarkDown	3600222354
+1	French	application/x-vnd.BeMarkDown	1253994824
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
 The new language will be used the next time BeMarkDown is started.	App		La nouvelle langue sera utilisée au prochain démarrage de BeMarkDown.
 OK	App		OK
@@ -37,6 +37,7 @@ Link	MainWindow		Lien
 Horizontal rule	MainWindow		Ligne horizontale
 View	MainWindow		Affichage
 Show formatting	MainWindow		Afficher la mise en forme
+Hide Markdown symbols	MainWindow		Masquer les symboles Markdown
 Font	MainWindow		Police
 Monospaced	MainWindow		Chasse fixe
 Serif	MainWindow		Avec empattement

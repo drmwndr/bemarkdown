@@ -65,6 +65,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fFontMenu(NULL),
 	fShowFormattingItem(NULL),
+	fHideMarkersItem(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false)
@@ -331,6 +332,11 @@ MainWindow::_BuildViewMenu()
 		new BMessage(kMsgToggleFormatting), 'F', B_SHIFT_KEY);
 	fShowFormattingItem->SetTarget(be_app);
 	menu->AddItem(fShowFormattingItem);
+
+	fHideMarkersItem = new BMenuItem(B_TRANSLATE("Hide Markdown symbols"),
+		new BMessage(kMsgToggleHideMarkers), 'H', B_SHIFT_KEY);
+	fHideMarkersItem->SetTarget(be_app);
+	menu->AddItem(fHideMarkersItem);
 	menu->AddSeparatorItem();
 
 	// The font only changes how the text is displayed, never the file.
@@ -367,6 +373,7 @@ MainWindow::_ApplySettings()
 	int32 type = settings.EditorFont();
 
 	fTextView->SetEditorFont(editor_font(type));
+	fTextView->SetHideMarkers(settings.HideMarkers());
 	fTextView->SetShowFormatting(settings.ShowFormatting());
 
 	BMenuItem* item = fFontMenu != NULL ? fFontMenu->ItemAt(type) : NULL;
@@ -374,6 +381,11 @@ MainWindow::_ApplySettings()
 		item->SetMarked(true);
 	if (fShowFormattingItem != NULL)
 		fShowFormattingItem->SetMarked(settings.ShowFormatting());
+	if (fHideMarkersItem != NULL) {
+		// Only meaningful while the formatting is shown.
+		fHideMarkersItem->SetMarked(settings.HideMarkers());
+		fHideMarkersItem->SetEnabled(settings.ShowFormatting());
+	}
 }
 
 

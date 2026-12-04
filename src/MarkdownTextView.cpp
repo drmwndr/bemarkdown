@@ -86,6 +86,9 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	fModified(false),
 	fEditorFont(be_fixed_font),
 	fShowFormatting(false),
+	fHideMarkers(false),
+	fRevealStart(-1),
+	fRevealEnd(-1),
 	fHighlightRunner(NULL),
 	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
@@ -249,6 +252,37 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 // #pragma mark - Formatting display
 
 
+void
+MarkdownTextView::SetHideMarkers(bool hide)
+{
+	if (hide == fHideMarkers)
+		return;
+
+	fHideMarkers = hide;
+	fHighlighter.SetHideMarkers(hide);
+	_Highlight();
+}
+
+
+// When the cursor moves to another line, that line shows its Markdown
+// symbols again so it can be edited, and the previous line hides them.
+void
+MarkdownTextView::Select(int32 startOffset, int32 endOffset)
+{
+	BTextView::Select(startOffset, endOffset);
+
+	if (!fShowFormatting || !fHideMarkers)
+		return;
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+	if (lineStart != fRevealStart || lineEnd != fRevealEnd)
+		_Highlight();
+}
+
+
 // Highlighting runs shortly after typing pauses, not on every key press.
 void
 MarkdownTextView::_ScheduleHighlight()
@@ -274,7 +308,13 @@ MarkdownTextView::_Highlight()
 		return;
 	}
 
-	text_run_array* runs = fHighlighter.Highlight(Text(), length);
+	// The lines with the cursor or selection keep their symbols visible.
+	int32 start, end;
+	GetSelection(&start, &end);
+	_GetLineRange(start, end, fRevealStart, fRevealEnd);
+
+	text_run_array* runs = fHighlighter.Highlight(Text(), length,
+		fRevealStart, fRevealEnd + 1);
 	if (runs == NULL)
 		return;
 

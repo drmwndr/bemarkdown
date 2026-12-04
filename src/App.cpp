@@ -99,6 +99,10 @@ App::MessageReceived(BMessage* message)
 			_ToggleFormatting();
 			break;
 
+		case kMsgToggleHideMarkers:
+			_ToggleHideMarkers();
+			break;
+
 		case kMsgSetLanguage:
 		{
 			const char* language = message->GetString("language", "");
@@ -177,6 +181,15 @@ void
 App::_ToggleFormatting()
 {
 	fSettings.SetShowFormatting(!fSettings.ShowFormatting());
+	fSettings.Save();
+	_BroadcastSettings();
+}
+
+
+void
+App::_ToggleHideMarkers()
+{
+	fSettings.SetHideMarkers(!fSettings.HideMarkers());
 	fSettings.Save();
 	_BroadcastSettings();
 }

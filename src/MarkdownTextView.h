@@ -39,6 +39,12 @@ public:
 			bool				ShowFormatting() const
 									{ return fShowFormatting; }
 
+			// With formatting shown, hides the Markdown symbols everywhere
+			// except on the lines being edited.
+			void				SetHideMarkers(bool hide);
+
+	virtual	void				Select(int32 startOffset, int32 endOffset);
+
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);
@@ -73,6 +79,9 @@ private:
 			bool				fModified;
 			BFont				fEditorFont;
 			bool				fShowFormatting;
+			bool				fHideMarkers;
+			int32				fRevealStart;
+			int32				fRevealEnd;
 			MarkdownHighlighter	fHighlighter;
 			BMessageRunner*		fHighlightRunner;
 			BClipboard			fScratchClipboard;
