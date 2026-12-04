@@ -12,6 +12,8 @@
 static const char* const kAppSignature = "application/x-vnd.BeMarkDown";
 static const char* const kAppName = "BeMarkDown";
 static const char* const kMarkdownMimeType = "text/markdown";
+static const char* const kAppWebsite = "https://github.com/drmwndr/bemarkdown";
+static const int32 kFirstCopyrightYear = 2026;
 
 
 // Message codes shared between the application and its windows.

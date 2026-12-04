@@ -11,9 +11,13 @@
 #include <Catalog.h>
 #include <Entry.h>
 #include <FilePanel.h>
+#include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <Path.h>
 #include <Roster.h>
+#include <String.h>
+
+#include <time.h>
 
 #include "Constants.h"
 #include "MainWindow.h"
@@ -112,10 +116,46 @@ App::MessageReceived(BMessage* message)
 void
 App::AboutRequested()
 {
+	// Only one About window at a time: if it is already open, bring it
+	// to the front instead of opening another one.
+	if (fAboutWindow.IsValid()) {
+		BMessage activate(B_SET_PROPERTY);
+		activate.AddSpecifier("Active");
+		activate.AddBool("data", true);
+		if (fAboutWindow.SendMessage(&activate) == B_OK)
+			return;
+	}
+
 	BAboutWindow* about = new BAboutWindow(kAppName, kAppSignature);
 	about->AddDescription(B_TRANSLATE(
 		"A Markdown editor for Haiku, inspired by the design of BeOS."));
-	about->AddCopyright(2026, "BeMarkDown authors");
+
+	// BAboutWindow::AddCopyright() always ends with "All Rights Reserved.",
+	// which does not fit a GPL program, so the copyright is written here.
+	BString copyright;
+	copyright << B_UTF8_COPYRIGHT " " << kFirstCopyrightYear;
+	time_t now = time(NULL);
+	struct tm* local = localtime(&now);
+	if (local != NULL && local->tm_year + 1900 > kFirstCopyrightYear)
+		copyright << "-" << local->tm_year + 1900;
+	copyright << " BeMarkDown authors";
+	about->AddExtraInfo(copyright.String());
+	about->AddExtraInfo(B_TRANSLATE("Free software, distributed under the "
+		"terms of the GNU General Public License, version 3."));
+
+	const char* authors[] = {
+		"Francisco (drmwndr)",
+		NULL
+	};
+	about->AddAuthors(authors);
+
+	const char* website[] = {
+		kAppWebsite,
+		NULL
+	};
+	about->AddText(B_TRANSLATE("Source code and bug reports:"), website);
+
+	fAboutWindow = BMessenger(about);
 	about->Show();
 }
 

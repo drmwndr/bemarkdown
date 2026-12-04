@@ -1,5 +1,7 @@
-1	French	application/x-vnd.BeMarkDown	1608268562
+1	French	application/x-vnd.BeMarkDown	3803396949
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
+Free software, distributed under the terms of the GNU General Public License, version 3.	App		Logiciel libre, distribué selon les termes de la Licence publique générale GNU, version 3.
+Source code and bug reports:	App		Code source et rapports de bogues :
 The new language will be used the next time BeMarkDown is started.	App		La nouvelle langue sera utilisée au prochain démarrage de BeMarkDown.
 OK	App		OK
 Untitled	MainWindow		Sans titre
