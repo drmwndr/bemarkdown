@@ -683,13 +683,13 @@ MainWindow::_BuildToolBar()
 	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
 	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
 		B_TRANSLATE("Code block in a language"));
+	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
 	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
 		B_TRANSLATE("Bulleted list"));
 	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
 		B_TRANSLATE("Numbered list"));
-	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
 	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
