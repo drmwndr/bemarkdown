@@ -13,6 +13,7 @@
 #include "Settings.h"
 
 
+class BAboutWindow;
 class BFilePanel;
 
 
@@ -31,6 +32,7 @@ public:
 
 private:
 			void				_ApplyLanguage();
+			void				_FitAboutWindow(BAboutWindow* about);
 			void				_RegisterMarkdownType();
 			void				_SetLanguage(const char* language);
 			void				_SetEditorFont(int32 font);

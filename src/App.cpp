@@ -16,8 +16,11 @@
 #include <MimeType.h>
 #include <Path.h>
 #include <Roster.h>
+#include <Screen.h>
 #include <String.h>
+#include <TextView.h>
 
+#include <math.h>
 #include <time.h>
 
 #include <string.h>
@@ -184,8 +187,47 @@ App::AboutRequested()
 	};
 	about->AddText(B_TRANSLATE("Source code and bug reports:"), website);
 
+	_FitAboutWindow(about);
+
 	fAboutWindow = BMessenger(about);
 	about->Show();
+}
+
+
+// BAboutWindow opens with a fixed height, so a long text (and the longer
+// translations) only fits with a scroll bar. Make the window tall enough
+// for the whole text, but never taller than the screen.
+void
+App::_FitAboutWindow(BAboutWindow* about)
+{
+	if (!about->Lock())
+		return;
+
+	// Lay the window out now, so the text is wrapped at its real width.
+	about->Layout(true);
+
+	BTextView* info = dynamic_cast<BTextView*>(about->FindView("info"));
+	if (info != NULL) {
+		float top, bottom, unused;
+		info->GetInsets(&unused, &top, &unused, &bottom);
+		float needed = info->TextHeight(0, info->CountLines() - 1)
+			+ top + bottom + 2;
+		float extra = ceilf(needed - info->Bounds().Height());
+
+		BRect screen = BScreen(about).Frame();
+		float maxExtra = screen.Height() * 0.8f - about->Frame().Height();
+		if (extra > maxExtra)
+			extra = maxExtra;
+
+		if (extra > 0) {
+			about->ResizeBy(0, extra);
+			BRect frame = about->Frame();
+			about->MoveTo(about->AboutPosition(frame.Width(),
+				frame.Height()));
+		}
+	}
+
+	about->Unlock();
 }
 
 
