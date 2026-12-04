@@ -13,6 +13,7 @@
 
 #include <InterfaceDefs.h>
 #include <MessageRunner.h>
+#include <Region.h>
 #include <StringList.h>
 #include <Window.h>
 
@@ -328,6 +329,8 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgCaretMoved);
+	if (!_IsActive())
+		Invalidate();
 
 	if (!fShowFormatting || !fHideMarkers || fReplacing)
 		return;
@@ -800,6 +803,61 @@ BString
 MarkdownTextView::_TextRange(int32 start, int32 end) const
 {
 	return BString(Text() + start, end - start);
+}
+
+
+void
+MarkdownTextView::Draw(BRect updateRect)
+{
+	BTextView::Draw(updateRect);
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	if (start == end || _IsActive())
+		return;
+
+	BRegion region;
+	GetTextRegion(start, end, &region);
+	rgb_color color = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+	color.alpha = 96;
+
+	PushState();
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+	SetHighColor(color);
+	FillRegion(&region);
+	PopState();
+}
+
+
+void
+MarkdownTextView::WindowActivated(bool active)
+{
+	BTextView::WindowActivated(active);
+	Invalidate();
+}
+
+
+void
+MarkdownTextView::MakeFocus(bool focus)
+{
+	BTextView::MakeFocus(focus);
+	Invalidate();
+}
+
+
+// Whether BTextView itself shows the selection and the cursor.
+bool
+MarkdownTextView::_IsActive() const
+{
+	return Window() != NULL && Window()->IsActive() && IsFocus();
+}
+
+
+void
+MarkdownTextView::ReplaceRange(int32 start, int32 end, const BString& text)
+{
+	_Replace(start, end, text, 0, text.Length());
 }
 
 

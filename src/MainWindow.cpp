@@ -8,6 +8,7 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Beep.h>
 #include <Bitmap.h>
 #include <Button.h>
 #include <Catalog.h>
@@ -44,9 +45,11 @@
 #include "CodeLanguages.h"
 #include "Constants.h"
 #include "EditorFont.h"
+#include "FindWindow.h"
 #include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
 #include "TableDialog.h"
+#include "TextSearch.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -66,7 +69,11 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fPreviewRunner(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
-	fQuitAfterSave(false)
+	fQuitAfterSave(false),
+	fSearchMode(kSearchPlainText),
+	fMatchCase(false),
+	fWrapAround(true),
+	fSearchBackwards(false)
 {
 	fTextView = new MarkdownTextView("editor");
 	// Rendered Markdown, on the right of the split view.
@@ -119,6 +126,9 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 
 MainWindow::~MainWindow()
 {
+	// The Find window belongs to this document.
+	if (fFindWindow.IsValid())
+		fFindWindow.SendMessage(B_QUIT_REQUESTED);
 	delete fPreviewRunner;
 	delete fSavePanel;
 }
@@ -229,6 +239,35 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgSettingsChanged:
 			_ApplySettings();
+			break;
+
+		case kMsgShowFind:
+		case kMsgShowReplace:
+			_ShowFind(message->what == kMsgShowReplace);
+			break;
+
+		case kMsgFindNext:
+		case kMsgFindPrevious:
+			if (fFindText.IsEmpty())
+				_ShowFind(false);
+			else
+				_Search(kFindActionFind, message->what == kMsgFindPrevious);
+			break;
+
+		case kMsgFindSelection:
+			_FindSelection();
+			break;
+
+		case kMsgFindAction:
+			// From the Find window: remember the search, then do it.
+			fFindText = message->GetString("find", "");
+			fReplaceText = message->GetString("replace", "");
+			fSearchMode = message->GetInt32("mode", kSearchPlainText);
+			fMatchCase = message->GetBool("match case", false);
+			fWrapAround = message->GetBool("wrap", true);
+			fSearchBackwards = message->GetBool("backwards", false);
+			_Search(message->GetInt32("action", kFindActionFind),
+				fSearchBackwards);
 			break;
 
 		case B_CANCEL:
@@ -406,6 +445,20 @@ MainWindow::_BuildMenuBar()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
 		new BMessage(B_SELECT_ALL), 'A'));
 	menu->SetTargetForItems(fTextView);
+
+	// Find and replace, with the usual Haiku shortcuts. These go to the
+	// window, not to the text view.
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find…"),
+		new BMessage(kMsgShowFind), 'F'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find next"),
+		new BMessage(kMsgFindNext), 'G'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find previous"),
+		new BMessage(kMsgFindPrevious), 'G', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Find selection"),
+		new BMessage(kMsgFindSelection), 'E'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Replace…"),
+		new BMessage(kMsgShowReplace), 'R'));
 	menuBar->AddItem(menu);
 
 	menuBar->AddItem(_BuildFormatMenu());
@@ -930,4 +983,157 @@ MainWindow::_ShowError(const char* text, status_t error)
 		NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
 	alert->SetShortcut(0, B_ESCAPE);
 	alert->Go(NULL);
+}
+
+
+// Opens the Find window of this document, or brings it to the front. In
+// plain text mode, selected text (one line) becomes the text to find.
+void
+MainWindow::_ShowFind(bool focusReplace)
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	BString selection;
+	if (fSearchMode == kSearchPlainText && end > start && end - start < 1000)
+		selection.SetTo(fTextView->Text() + start, end - start);
+	if (selection.FindFirst('\n') >= 0)
+		selection = "";
+	if (!selection.IsEmpty())
+		fFindText = selection;
+
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindActivate);
+		message.AddBool("focus replace", focusReplace);
+		if (!selection.IsEmpty())
+			message.AddString("find", selection);
+		fFindWindow.SendMessage(&message);
+		return;
+	}
+
+	BMessage search;
+	search.AddString("find", fFindText);
+	search.AddString("replace", fReplaceText);
+	search.AddInt32("mode", fSearchMode);
+	search.AddBool("match case", fMatchCase);
+	search.AddBool("wrap", fWrapAround);
+	search.AddBool("backwards", fSearchBackwards);
+
+	FindWindow* window = new FindWindow(this, search, focusReplace);
+	fFindWindow = BMessenger(window);
+	window->Show();
+}
+
+
+// Searches for the selected text, without opening the Find window.
+void
+MainWindow::_FindSelection()
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	if (end <= start) {
+		beep();
+		return;
+	}
+
+	BString selection(fTextView->Text() + start, end - start);
+	if (fSearchMode == kSearchRegex)
+		fFindText = TextSearch::EscapeRegex(selection.String()).c_str();
+	else
+		fFindText = selection;
+
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindActivate);
+		message.AddString("find", fFindText);
+		message.AddBool("activate", false);
+		fFindWindow.SendMessage(&message);
+	}
+	_Search(kFindActionFind, false);
+}
+
+
+// Finds the next match (or the previous one, backwards) and selects it.
+// Replace first replaces the selection, if it is a match. Replace all
+// changes the whole document in one step, so one Undo brings it back.
+void
+MainWindow::_Search(int32 action, bool backwards)
+{
+	TextSearch search;
+	if (search.SetTo(fFindText.String(), fSearchMode, fMatchCase)
+			== TextSearch::kInvalidPattern) {
+		_SearchStatus(B_TRANSLATE("The regular expression is not valid."));
+		return;
+	}
+
+	const char* text = fTextView->Text();
+	int32 length = fTextView->TextLength();
+	int32 selectionStart, selectionEnd;
+	fTextView->GetSelection(&selectionStart, &selectionEnd);
+
+	if (action == kFindActionReplaceAll) {
+		std::string result;
+		int32 first, last, count;
+		TextSearch::Status status = search.ReplaceAll(text, length,
+			fReplaceText.String(), result, first, last, count);
+		if (status == TextSearch::kTooComplex) {
+			_SearchStatus(B_TRANSLATE("The search is too complex."));
+			return;
+		}
+		if (status != TextSearch::kOK) {
+			_SearchStatus(B_TRANSLATE("Not found."));
+			return;
+		}
+
+		fTextView->ReplaceRange(first, last,
+			BString(result.data(), result.length()));
+		BString done;
+		if (count == 1)
+			done = B_TRANSLATE("Replaced 1 occurrence.");
+		else {
+			done = B_TRANSLATE("Replaced %count% occurrences.");
+			BString number;
+			number << count;
+			done.ReplaceFirst("%count%", number);
+		}
+		_SearchStatus(done.String());
+		return;
+	}
+
+	int32 from = backwards ? selectionStart : selectionEnd;
+	if (action == kFindActionReplace) {
+		std::string replaced;
+		if (search.MatchesAt(text, length, selectionStart, selectionEnd,
+				fReplaceText.String(), replaced)) {
+			fTextView->ReplaceRange(selectionStart, selectionEnd,
+				BString(replaced.data(), replaced.length()));
+			text = fTextView->Text();
+			length = fTextView->TextLength();
+			from = backwards
+				? selectionStart : selectionStart + (int32)replaced.length();
+		}
+	}
+
+	int32 start, end;
+	TextSearch::Status status = search.Find(text, length, from, backwards,
+		fWrapAround, start, end);
+	if (status == TextSearch::kOK) {
+		fTextView->Select(start, end);
+		fTextView->ScrollToSelection();
+		_SearchStatus("");
+	} else if (status == TextSearch::kTooComplex)
+		_SearchStatus(B_TRANSLATE("The search is too complex."));
+	else
+		_SearchStatus(B_TRANSLATE("Not found."));
+}
+
+
+// Shows the result in the Find window, or beeps when it is closed.
+void
+MainWindow::_SearchStatus(const char* text)
+{
+	if (fFindWindow.IsValid()) {
+		BMessage message(kMsgFindStatus);
+		message.AddString("text", text);
+		fFindWindow.SendMessage(&message);
+	} else if (text[0] != '\0')
+		beep();
 }

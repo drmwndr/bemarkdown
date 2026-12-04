@@ -1,4 +1,4 @@
-1	Spanish	application/x-vnd.BeMarkDown	2080739220
+1	Spanish	application/x-vnd.BeMarkDown	3752013123
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un editor de Markdown para Haiku, inspirado en el diseño de BeOS.
 Authored by: %author%	App		Creado por: %author%
 Made with help from Claude	App		Hecho con ayuda de Claude
@@ -67,6 +67,29 @@ Code block in a language	MainWindow		Bloque de código en un lenguaje
 No languages found	MainWindow		No se encontraron lenguajes
 Increase indent	MainWindow		Aumentar sangría
 Decrease indent	MainWindow		Disminuir sangría
+Find and replace	FindWindow		Buscar y reemplazar
+Find:	FindWindow		Buscar:
+Replace with:	FindWindow		Reemplazar con:
+Search as:	FindWindow		Buscar como:
+Plain text	FindWindow		Texto simple
+Wildcards (* and ?)	FindWindow		Comodines (* y ?)
+Regular expression	FindWindow		Expresión regular
+Match case	FindWindow		Coincidir mayúsculas y minúsculas
+Wrap around	FindWindow		Volver al principio al llegar al final
+Search backwards	FindWindow		Buscar hacia atrás
+Find	FindWindow		Buscar
+Replace	FindWindow		Reemplazar
+Replace all	FindWindow		Reemplazar todo
+Find…	MainWindow		Buscar…
+Find next	MainWindow		Buscar siguiente
+Find previous	MainWindow		Buscar anterior
+Find selection	MainWindow		Buscar selección
+Replace…	MainWindow		Reemplazar…
+Not found.	MainWindow		No se encontró.
+Replaced 1 occurrence.	MainWindow		Se reemplazó 1 coincidencia.
+Replaced %count% occurrences.	MainWindow		Se reemplazaron %count% coincidencias.
+The regular expression is not valid.	MainWindow		La expresión regular no es válida.
+The search is too complex.	MainWindow		La búsqueda es demasiado compleja.
 Preferences…	MainWindow		Preferencias…
 Preferences	PreferencesWindow		Preferencias
 Language:	PreferencesWindow		Idioma:

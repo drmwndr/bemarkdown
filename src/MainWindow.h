@@ -7,6 +7,8 @@
 
 
 #include <Entry.h>
+#include <Messenger.h>
+#include <String.h>
 #include <Window.h>
 
 
@@ -54,6 +56,12 @@ private:
 			void				_UpdateTitle();
 			void				_ShowError(const char* text, status_t error);
 
+			// Find and replace
+			void				_ShowFind(bool focusReplace);
+			void				_FindSelection();
+			void				_Search(int32 action, bool backwards);
+			void				_SearchStatus(const char* text);
+
 			MarkdownTextView*	fTextView;
 			BMenu*				fFontMenu;
 			BMenu*				fLanguageMenu;
@@ -70,6 +78,15 @@ private:
 			entry_ref			fRef;
 			bool				fHasRef;
 			bool				fQuitAfterSave;
+
+			// The last search, kept while the Find window is closed.
+			BMessenger			fFindWindow;
+			BString				fFindText;
+			BString				fReplaceText;
+			int32				fSearchMode;
+			bool				fMatchCase;
+			bool				fWrapAround;
+			bool				fSearchBackwards;
 };
 
 

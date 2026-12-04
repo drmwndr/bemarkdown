@@ -45,6 +45,13 @@ public:
 
 	virtual	void				Select(int32 startOffset, int32 endOffset);
 
+	// BTextView hides the selection while the window is not active. Find
+	// and replace selects text from its own window, so the selection is
+	// drawn lightly then.
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				WindowActivated(bool active);
+	virtual	void				MakeFocus(bool focus = true);
+
 	// Scrolling tells the window, so the preview can follow.
 			using BTextView::ScrollTo;
 	virtual	void				ScrollTo(BPoint where);
@@ -65,6 +72,11 @@ public:
 			// puts the selected lines inside one.
 			void				InsertCodeBlock(const char* language);
 
+			// Replaces [start, end) with text, as one step for Undo, and
+			// selects the new text. Used by Find and replace.
+			void				ReplaceRange(int32 start, int32 end,
+									const BString& text);
+
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
 									int32 offset, const text_run_array* runs);
@@ -80,6 +92,7 @@ private:
 			void				_ToggleHeading(int level);
 			void				_ToggleLinePrefix(uint32 command);
 
+			bool				_IsActive() const;
 			void				_ScheduleHighlight();
 			void				_Highlight();
 
