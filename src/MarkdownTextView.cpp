@@ -339,10 +339,14 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 void
 MarkdownTextView::_ScheduleHighlight()
 {
+	// Large documents take longer to analyze, so they wait for a longer
+	// pause: 0.1 s, plus 0.1 s for each megabyte.
+	bigtime_t delay = 100000 + TextLength() / 10;
+
 	delete fHighlightRunner;
 	BMessage message(kMsgHighlight);
 	fHighlightRunner = new BMessageRunner(BMessenger(this), &message,
-		100000, 1);
+		delay, 1);
 }
 
 

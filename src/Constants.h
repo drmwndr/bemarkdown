@@ -19,6 +19,12 @@ static const char* const kAppAuthor = "drmwndr (Francisco Malheiros)";
 static const char* const kAppLicense = "GNU General Public License, version 3";
 static const int32 kFirstCopyrightYear = 2026;
 
+// Files larger than this open only after a warning that editing may be slow.
+static const off_t kLargeFileSize = 10 * 1024 * 1024;
+// Files larger than this are not opened: the editor keeps the whole text in
+// memory, and formatting needs several times its size.
+static const off_t kMaxFileSize = 100 * 1024 * 1024;
+
 
 // Message codes shared between the application and its windows.
 enum {

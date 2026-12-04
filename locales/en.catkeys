@@ -1,4 +1,4 @@
-1	English	application/x-vnd.BeMarkDown	2384941789
+1	English	application/x-vnd.BeMarkDown	2835888747
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 Authored by: %author%	App		Authored by: %author%
 Made with help from Claude	App		Made with help from Claude
@@ -57,6 +57,9 @@ Table	MainWindow		Table
 Could not open the file.	MainWindow		Could not open the file.
 Could not save the file.	MainWindow		Could not save the file.
 OK	MainWindow		OK
+\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.
+\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?
+Open	MainWindow		Open
 Insert table	TableDialog		Insert table
 Choose the size	TableDialog		Choose the size
 Columns:	TableDialog		Columns:

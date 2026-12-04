@@ -337,9 +337,13 @@ MainWindow::_SchedulePreviewUpdate()
 	if (fPreviewScroll->IsHidden(fPreviewScroll))
 		return;
 
+	// Large documents take longer to render, so they wait for a longer
+	// pause: 0.15 s, plus 0.2 s for each megabyte.
+	bigtime_t delay = 150000 + fTextView->TextLength() / 5;
+
 	delete fPreviewRunner;
 	BMessage message(kMsgUpdatePreview);
-	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 150000, 1);
+	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, delay, 1);
 }
 
 
@@ -653,6 +657,9 @@ MainWindow::_Load(const entry_ref& ref)
 		return status;
 	}
 
+	if (!_ConfirmFileSize(ref, size))
+		return B_CANCELED;
+
 	char* buffer = (char*)malloc(size + 1);
 	if (buffer == NULL) {
 		_ShowError(B_TRANSLATE("Could not open the file."), B_NO_MEMORY);
@@ -676,6 +683,45 @@ MainWindow::_Load(const entry_ref& ref)
 
 	be_roster->AddToRecentDocuments(&fRef, kAppSignature);
 	return B_OK;
+}
+
+
+// Refuses files too large for the editor, and asks before opening large
+// ones. Returns whether the file should be opened.
+bool
+MainWindow::_ConfirmFileSize(const entry_ref& ref, off_t size)
+{
+	if (size <= kLargeFileSize)
+		return true;
+
+	BString megabytes;
+	megabytes.SetToFormat("%.1f", size / (1024.0 * 1024.0));
+
+	if (size > kMaxFileSize) {
+		BString text(B_TRANSLATE("\"%name%\" is too large to open "
+			"(%size% MB). BeMarkDown opens files of up to %limit% MB."));
+		BString limit;
+		limit << (int32)(kMaxFileSize / (1024 * 1024));
+		text.ReplaceFirst("%name%", ref.name);
+		text.ReplaceFirst("%size%", megabytes);
+		text.ReplaceFirst("%limit%", limit);
+
+		BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("OK"),
+			NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		alert->Go();
+		return false;
+	}
+
+	BString text(B_TRANSLATE("\"%name%\" is a large file (%size% MB). "
+		"Editing it may be slow.\n\nOpen it anyway?"));
+	text.ReplaceFirst("%name%", ref.name);
+	text.ReplaceFirst("%size%", megabytes);
+
+	BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("Cancel"),
+		B_TRANSLATE("Open"), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	return alert->Go() == 1;
 }
 
 

@@ -46,6 +46,8 @@ private:
 									const char* toolTip,
 									const BFont* font = NULL);
 			status_t			_Load(const entry_ref& ref);
+			bool				_ConfirmFileSize(const entry_ref& ref,
+									off_t size);
 			status_t			_Save();
 			void				_SaveAs();
 			void				_UpdateTitle();

@@ -1,4 +1,4 @@
-1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	2384941789
+1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	2835888747
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Um editor de Markdown para o Haiku, inspirado no design do BeOS.
 Authored by: %author%	App		Criado por: %author%
 Made with help from Claude	App		Feito com ajuda do Claude
@@ -57,6 +57,9 @@ Table	MainWindow		Tabela
 Could not open the file.	MainWindow		Não foi possível abrir o arquivo.
 Could not save the file.	MainWindow		Não foi possível salvar o arquivo.
 OK	MainWindow		OK
+\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" é grande demais para abrir (%size% MB). O BeMarkDown abre arquivos de até %limit% MB.
+\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" é um arquivo grande (%size% MB). A edição pode ficar lenta.\n\nAbrir mesmo assim?
+Open	MainWindow		Abrir
 Insert table	TableDialog		Inserir tabela
 Choose the size	TableDialog		Escolha o tamanho
 Columns:	TableDialog		Colunas:
