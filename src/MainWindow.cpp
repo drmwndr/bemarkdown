@@ -64,7 +64,6 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	BWindow(frame, B_TRANSLATE("Untitled"), B_DOCUMENT_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fFontMenu(NULL),
-	fLanguageMenu(NULL),
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
 	fShowPreviewItem(NULL),
@@ -600,32 +599,6 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(_BuildFormatMenu());
 	menuBar->AddItem(_BuildViewMenu());
 
-	// Language
-	menu = new BMenu(B_TRANSLATE("Language"));
-	menu->SetRadioMode(true);
-	fLanguageMenu = menu;
-
-	const BString& current
-		= static_cast<App*>(be_app)->AppSettings().Language();
-
-	BMessage* message = new BMessage(kMsgSetLanguage);
-	message->AddString("language", "");
-	item = new BMenuItem(B_TRANSLATE("System language"), message);
-	item->SetTarget(be_app);
-	item->SetMarked(current.IsEmpty());
-	menu->AddItem(item);
-	menu->AddSeparatorItem();
-
-	for (size_t i = 0; i < sizeof(kLanguages) / sizeof(kLanguages[0]); i++) {
-		message = new BMessage(kMsgSetLanguage);
-		message->AddString("language", kLanguages[i].code);
-		item = new BMenuItem(kLanguages[i].name, message);
-		item->SetTarget(be_app);
-		item->SetMarked(current == kLanguages[i].code);
-		menu->AddItem(item);
-	}
-	menuBar->AddItem(menu);
-
 	return menuBar;
 }
 
@@ -774,15 +747,6 @@ MainWindow::_ApplySettings()
 		// Only meaningful while the formatting is shown.
 		fHideMarkersItem->SetMarked(settings.HideMarkers());
 		fHideMarkersItem->SetEnabled(settings.ShowFormatting());
-	}
-
-	// The language may have been chosen in the Preferences window.
-	for (int32 i = 0; fLanguageMenu != NULL
-			&& (item = fLanguageMenu->ItemAt(i)) != NULL; i++) {
-		BMessage* message = item->Message();
-		if (message != NULL)
-			item->SetMarked(settings.Language() == message->GetString(
-				"language", ""));
 	}
 }
 

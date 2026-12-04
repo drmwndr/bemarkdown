@@ -43,7 +43,7 @@ PreferencesWindow::PreferencesWindow(BRect parentFrame)
 			| B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS
 			| B_CLOSE_ON_ESCAPE)
 {
-	// Language: the same choices as the Language menu.
+	// Language: the system one, or one with a translation (kLanguages).
 	fLanguageMenu = new BPopUpMenu("language");
 	BMessage* message = new BMessage(kMsgSetLanguage);
 	message->AddString("language", "");
