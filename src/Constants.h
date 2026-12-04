@@ -39,6 +39,9 @@ enum {
 	kMsgCaretMoved		= 'crmv',
 	kMsgEditorScrolled	= 'edsc',
 	kMsgUpdatePreview	= 'uppv',
+	kMsgToggleOutline	= 'tgol',
+	kMsgUpdateOutline	= 'upol',
+	kMsgOutlineSelected	= 'olsl',
 	kMsgShowPreferences	= 'pref',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.

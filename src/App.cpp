@@ -130,6 +130,12 @@ App::MessageReceived(BMessage* message)
 			_BroadcastSettings();
 			break;
 
+		case kMsgToggleOutline:
+			fSettings.SetShowOutline(!fSettings.ShowOutline());
+			fSettings.Save();
+			_BroadcastSettings();
+			break;
+
 		case kMsgTogglePreview:
 			fSettings.SetShowPreview(!fSettings.ShowPreview());
 			fSettings.Save();

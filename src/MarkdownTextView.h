@@ -25,6 +25,7 @@ public:
 	virtual						~MarkdownTextView();
 
 	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				KeyDown(const char* bytes, int32 numBytes);
 
 			bool				IsModified() const { return fModified; }
 			void				SetModified(bool modified);
@@ -87,6 +88,7 @@ private:
 			void				_ToggleInline(const char* marker);
 			void				_ToggleCode();
 			void				_ChangeIndent(bool increase);
+			bool				_ContinueList();
 
 			// Line styles: headings, lists and quotes
 			void				_ToggleHeading(int level);

@@ -1,0 +1,27 @@
+# SQL (standard SQL, with common words from PostgreSQL, MySQL and SQLite)
+name = SQL
+aliases = sql psql postgresql postgres mysql sqlite plsql tsql
+case_insensitive = yes
+keywords = select from where and or not in is like between exists as on
+keywords = join inner left right full outer cross natural using
+keywords = group by order having limit offset fetch first next rows only
+keywords = union all intersect except distinct case when then else end
+keywords = insert into values update set delete merge returning
+keywords = create alter drop truncate rename table view index sequence
+keywords = schema database trigger function procedure if replace temporary temp
+keywords = primary key foreign references unique check default constraint
+keywords = cascade restrict grant revoke begin commit rollback transaction
+keywords = with recursive over partition window asc desc nulls collate
+keywords = declare return returns language do loop for while
+types = int integer smallint bigint serial bigserial decimal numeric real
+types = float double precision char varchar text boolean bool date time
+types = timestamp timestamptz interval uuid json jsonb blob bytea
+types = count sum avg min max coalesce nullif cast concat length lower upper
+types = now substring trim round abs
+constants = null true false
+line_comment = --
+block_comment = /* */
+strings = ' "
+multiline_strings = yes
+variables = @ :
+function_calls = yes

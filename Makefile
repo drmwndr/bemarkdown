@@ -29,7 +29,7 @@ SRCS = \
 RDEFS = BeMarkDown.rdef
 RSRCS =
 
-LIBS = be tracker localestub $(STDCPPLIBS)
+LIBS = be tracker translation localestub $(STDCPPLIBS)
 LIBPATHS =
 
 # BAboutWindow lives in the private interface headers.

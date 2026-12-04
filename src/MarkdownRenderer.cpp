@@ -549,7 +549,7 @@ leave_block(MD_BLOCKTYPE type, void*, void* userData)
 
 
 int
-enter_span(MD_SPANTYPE type, void*, void* userData)
+enter_span(MD_SPANTYPE type, void* detail, void* userData)
 {
 	Renderer& renderer = *(Renderer*)userData;
 	uint32_t flags = 0;
@@ -571,9 +571,24 @@ enter_span(MD_SPANTYPE type, void*, void* userData)
 			flags = kSyntaxLink;
 			break;
 		case MD_SPAN_IMG:
-			// Images are not shown yet: their description stands in.
+			// Outside tables, an image gets a line of its own for the
+			// preview to draw it on, followed by its description, which
+			// stands in when the image can't be shown.
 			if (!renderer.inTable) {
 				renderer.Flush();
+				if (!renderer.result.text.empty()
+					&& renderer.result.text[renderer.result.text.size() - 1]
+						!= '\n') {
+					renderer.Append("\n", 0);
+				}
+				const MD_ATTRIBUTE& source
+					= ((MD_SPAN_IMG_DETAIL*)detail)->src;
+				RenderedImage image;
+				image.offset = (int32_t)renderer.result.text.size();
+				image.fallbackEnd = -1;
+				image.source.assign(source.text, source.size);
+				renderer.result.images.push_back(image);
+				renderer.Append(" \n", 0);
 				renderer.Append("[", kSyntaxMarker);
 			}
 			flags = kSyntaxLink;
@@ -592,8 +607,17 @@ leave_span(MD_SPANTYPE type, void*, void* userData)
 {
 	Renderer& renderer = *(Renderer*)userData;
 	renderer.flagStack.pop_back();
-	if (type == MD_SPAN_IMG && !renderer.inTable)
+	if (type == MD_SPAN_IMG && !renderer.inTable) {
 		renderer.Append("]", kSyntaxMarker);
+		std::vector<RenderedImage>& images = renderer.result.images;
+		for (size_t i = images.size(); i-- > 0;) {
+			if (images[i].fallbackEnd < 0) {
+				images[i].fallbackEnd = (int32_t)renderer.result.text.size();
+				break;
+			}
+		}
+		renderer.Append("\n", 0);
+	}
 	return 0;
 }
 
@@ -615,6 +639,7 @@ render_markdown(const char* text, int32_t length, RenderedMarkdown& result,
 {
 	result.text.clear();
 	result.runs.clear();
+	result.images.clear();
 
 	Renderer renderer(result);
 	renderer.keepLineBreaks = keepLineBreaks;

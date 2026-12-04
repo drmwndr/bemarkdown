@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include <ctype.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <InterfaceDefs.h>
@@ -131,6 +132,20 @@ MarkdownTextView::MessageReceived(BMessage* message)
 			BTextView::MessageReceived(message);
 			break;
 	}
+}
+
+
+// Enter in a list item starts the next item (see _ContinueList()).
+void
+MarkdownTextView::KeyDown(const char* bytes, int32 numBytes)
+{
+	uint32 mods = modifiers() & (B_SHIFT_KEY | B_COMMAND_KEY | B_CONTROL_KEY
+		| B_OPTION_KEY);
+	if (numBytes == 1 && bytes[0] == B_ENTER && mods == 0 && IsEditable()
+		&& _ContinueList()) {
+		return;
+	}
+	BTextView::KeyDown(bytes, numBytes);
 }
 
 
@@ -460,6 +475,81 @@ MarkdownTextView::_ToggleCode()
 		result << "```\n" << block << "\n```";
 
 	_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
+// Called for Enter. On a list item ("- ", "* ", "+ ", "1. ", "1) ",
+// "- [ ] ") or a quote ("> "), starts the next line with the next marker,
+// at the same indentation. Enter on an item with no text ends the list:
+// the marker is removed. Returns false when Enter should just break the
+// line.
+bool
+MarkdownTextView::_ContinueList()
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	if (start != end)
+		return false;
+
+	const char* text = Text();
+	int32 length = TextLength();
+	int32 lineStart = start;
+	while (lineStart > 0 && text[lineStart - 1] != '\n')
+		lineStart--;
+	int32 lineEnd = start;
+	while (lineEnd < length && text[lineEnd] != '\n')
+		lineEnd++;
+
+	BString line = _TextRange(lineStart, lineEnd);
+	int32 indent = indent_length(line);
+	const char* rest = line.String() + indent;
+	int32 restLength = line.Length() - indent;
+
+	int32 markerLength = 0;
+	BString next;
+	if (restLength >= 1 && rest[0] == '>') {
+		markerLength = restLength >= 2 && rest[1] == ' ' ? 2 : 1;
+		next = "> ";
+	} else if (restLength >= 2 && (rest[0] == '-' || rest[0] == '*'
+			|| rest[0] == '+') && rest[1] == ' ') {
+		markerLength = 2;
+		next << rest[0] << ' ';
+		if (restLength >= 6 && rest[2] == '[' && rest[4] == ']'
+			&& rest[5] == ' '
+			&& (rest[3] == ' ' || rest[3] == 'x' || rest[3] == 'X')) {
+			markerLength = 6;
+			next << "[ ] ";
+		}
+	} else {
+		int32 digits = 0;
+		while (digits < restLength && digits < 9
+			&& isdigit((unsigned char)rest[digits]))
+			digits++;
+		if (digits == 0 || digits + 1 >= restLength
+			|| (rest[digits] != '.' && rest[digits] != ')')
+			|| rest[digits + 1] != ' ')
+			return false;
+		markerLength = digits + 2;
+		long number = atol(BString(rest, digits).String());
+		next << (int32)(number + 1) << rest[digits] << ' ';
+	}
+
+	// With the cursor in the indentation or the marker, Enter works as usual.
+	if (start - lineStart < indent + markerLength)
+		return false;
+
+	// An item with no text: end the list, leaving an empty line.
+	BString itemText(rest + markerLength);
+	itemText.Trim();
+	if (itemText.IsEmpty()) {
+		_Replace(lineStart, lineEnd, "", 0, 0);
+		return true;
+	}
+
+	BString insert("\n");
+	insert.Append(line.String(), indent).Append(next);
+	_Replace(start, start, insert, insert.Length(), insert.Length());
+	return true;
 }
 
 

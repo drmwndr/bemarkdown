@@ -68,6 +68,8 @@ PreferencesWindow::PreferencesWindow(BRect parentFrame)
 		B_TRANSLATE("Show preview"), kMsgTogglePreview);
 	fLineBreaks = app_check_box("line breaks",
 		B_TRANSLATE("Keep line breaks in preview"), kMsgToggleLineBreaks);
+	fShowOutline = app_check_box("outline",
+		B_TRANSLATE("Show outline"), kMsgToggleOutline);
 
 	fFontMenu = new BPopUpMenu("font");
 	const char* fontLabels[] = {
@@ -108,6 +110,7 @@ PreferencesWindow::PreferencesWindow(BRect parentFrame)
 			.AddStrut(indent)
 			.Add(fLineBreaks)
 		.End()
+		.Add(fShowOutline)
 		.AddStrut(spacing)
 		.Add(fontField)
 		.AddStrut(spacing)
@@ -166,4 +169,5 @@ PreferencesWindow::_Update()
 	fShowPreview->SetValue(settings.ShowPreview());
 	fLineBreaks->SetValue(settings.KeepLineBreaks());
 	fLineBreaks->SetEnabled(settings.ShowPreview());
+	fShowOutline->SetValue(settings.ShowOutline());
 }

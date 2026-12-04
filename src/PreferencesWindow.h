@@ -32,6 +32,7 @@ private:
 			BCheckBox*			fHideMarkers;
 			BCheckBox*			fShowPreview;
 			BCheckBox*			fLineBreaks;
+			BCheckBox*			fShowOutline;
 };
 
 

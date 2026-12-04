@@ -11,11 +11,14 @@
 #include <String.h>
 #include <Window.h>
 
+#include <vector>
+
 
 class BButton;
 class BFilePanel;
 class BFont;
 class BGroupLayout;
+class BListView;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
@@ -41,6 +44,9 @@ private:
 			BMenu*				_BuildViewMenu();
 			void				_ApplySettings();
 			void				_SchedulePreviewUpdate();
+			void				_ScheduleOutlineUpdate();
+			void				_UpdateOutline();
+			void				_ShowOutline(bool show);
 			void				_UpdateStatus();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
@@ -74,6 +80,12 @@ private:
 			BStringView*		fCountView;
 			BScrollView*		fPreviewScroll;
 			BMessageRunner*		fPreviewRunner;
+			BListView*			fOutlineList;
+			BScrollView*		fOutlineScroll;
+			BMenuItem*			fShowOutlineItem;
+			BMessageRunner*		fOutlineRunner;
+			std::vector<int32>	fOutlineOffsets;
+			std::vector<BString>	fOutlineTitles;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;
