@@ -80,7 +80,7 @@ enum EditorFontType {
 };
 
 
-// Languages offered in the Language menu and in the Preferences window.
+// Languages offered in the Preferences window (File > Preferences…).
 // Each language is shown in its own name, so people can find theirs even
 // when the interface is in another one.
 // To add a language: add a line here and a locales/<code>.catkeys file.
@@ -93,6 +93,7 @@ static const LanguageEntry kLanguages[] = {
 	{ "en",		"English" },
 	{ "es",		"Español" },
 	{ "fr",		"Français" },
+	{ "ja",		"日本語" },
 	{ "pt_BR",	"Português (Brasil)" },
 };
 

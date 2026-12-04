@@ -10,6 +10,7 @@ plain text file in the `locales/` folder, named after the language code:
 | `en.catkeys` | English (the original strings) |
 | `es.catkeys` | Spanish |
 | `fr.catkeys` | French |
+| `ja.catkeys` | Japanese |
 | `pt_BR.catkeys` | Portuguese (Brazil) |
 
 ## The file format
@@ -49,9 +50,9 @@ Tips:
 2. On the first line, replace `English` with the name of your language.
 3. Translate the last column of every other line.
 4. Add the code to the `LOCALES` line of the `Makefile`.
-5. Add the language to the `kLanguages` list near the top of
-   `src/MainWindow.cpp`, written in its own language (for example
-   `{ "de", "Deutsch" },`), so it shows up in the **Language** menu.
+5. Add the language to the `kLanguages` list in `src/Constants.h`, written
+   in its own language (for example `{ "de", "Deutsch" },`), so it shows up
+   in **File > Preferences…**.
 6. Open a pull request. If steps 4 and 5 feel too technical, just send the
    `.catkeys` file in an issue and a developer will do them.
 
@@ -71,7 +72,7 @@ keep the English text in the last column until someone translates them).
 
 O BeMarkDown usa o sistema de tradução padrão do Haiku. Cada idioma é um
 arquivo de texto simples na pasta `locales/`, com o código do idioma no nome
-(`pt_BR.catkeys`, `es.catkeys`, `fr.catkeys`; `en.catkeys` tem os textos
+(`pt_BR.catkeys`, `es.catkeys`, `fr.catkeys`, `ja.catkeys`; `en.catkeys` tem os textos
 originais em inglês).
 
 Cada linha, depois da primeira, tem quatro colunas separadas por **tab**:
@@ -88,6 +89,6 @@ arquivo em uma issue).
 **Para adicionar um idioma:** copie `locales/en.catkeys` para
 `locales/<código>.catkeys`, troque `English` na primeira linha pelo nome do
 idioma, traduza a última coluna, acrescente o código na linha `LOCALES` do
-`Makefile` e o idioma na lista `kLanguages` em `src/MainWindow.cpp`. Se esses
+`Makefile` e o idioma na lista `kLanguages` em `src/Constants.h`. Se esses
 dois últimos passos parecerem técnicos demais, mande só o arquivo `.catkeys` em
 uma issue que alguém do projeto faz o resto.

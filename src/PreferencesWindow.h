@@ -14,9 +14,10 @@ class BMenu;
 
 
 // File > Preferences…: the language and how the editor opens, gathered in
-// one window. These are the same settings as the Language and View menus:
-// every control sends the same message to the application as its menu
-// item, so changing one place updates the other.
+// one window. The language is chosen only here. The other options are the
+// same settings as the View menu: every control sends the same message to
+// the application as its menu item, so changing one place updates the
+// other.
 class PreferencesWindow : public BWindow {
 public:
 								PreferencesWindow(BRect parentFrame);

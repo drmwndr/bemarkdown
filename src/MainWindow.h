@@ -73,7 +73,6 @@ private:
 
 			MarkdownTextView*	fTextView;
 			BMenu*				fFontMenu;
-			BMenu*				fLanguageMenu;
 			BMenuItem*			fShowFormattingItem;
 			BMenuItem*			fHideMarkersItem;
 			BMenuItem*			fShowPreviewItem;

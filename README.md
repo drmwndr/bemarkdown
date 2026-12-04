@@ -38,8 +38,10 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   `?`) or regular expressions, with or without matching case; Find next
   (Alt+G), Find previous (Alt+Shift+G), Find selection (Alt+E), Replace…
   (Alt+R) and Replace all, undone in one step
-- interface in English, Spanish, French and Brazilian Portuguese; follows the
-  system language by default, or the one chosen in the **Language** menu
+- interface in English, Spanish, French, Japanese and Brazilian Portuguese;
+  follows the system language by default, or the one chosen in
+  **File > Preferences…**. The Japanese translation is preliminary and
+  welcomes review by native speakers ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37))
 
 This completes the planned MVP. Next: see the [issues](https://github.com/drmwndr/bemarkdown/issues).
 
@@ -96,8 +98,9 @@ HaikuPorts),
 buscar e substituir (Editar > Buscar…, Alt+F; texto simples, coringas `*` e
 `?` ou expressão regular, com ou sem diferenciar maiúsculas), abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
-inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
-**Idioma**).
+inglês, espanhol, francês e japonês (segue o idioma do sistema ou o escolhido
+em **Arquivo > Preferências…**). A tradução para o japonês é preliminar e
+aceita revisões de falantes nativos ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37)).
 
 ### Como compilar
 
