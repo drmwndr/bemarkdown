@@ -680,8 +680,8 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Italic"));
 	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
 		B_TRANSLATE("Strikethrough"));
-	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
+	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
 	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
 		B_TRANSLATE("Code block in a language"));
