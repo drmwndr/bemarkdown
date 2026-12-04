@@ -56,6 +56,11 @@ public:
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);
 
+			// Inserts an empty table at the cursor. headerLabel is the text
+			// of the header cells, with %number% for the column number.
+			void				InsertTable(int32 columns, int32 rows,
+									const char* headerLabel);
+
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
 									int32 offset, const text_run_array* runs);

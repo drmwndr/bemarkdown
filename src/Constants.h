@@ -46,7 +46,9 @@ enum {
 	kMsgFormatNumberedList	= 'fnum',
 	kMsgFormatQuote			= 'fquo',
 	kMsgFormatLink			= 'flnk',
-	kMsgFormatRule			= 'frul'
+	kMsgFormatRule			= 'frul',
+	kMsgFormatTable			= 'ftbl',	// opens the table dialog
+	kMsgInsertTable			= 'intb'	// sent by the table dialog
 };
 
 

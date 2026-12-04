@@ -40,6 +40,7 @@
 #include "EditorFont.h"
 #include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
+#include "TableDialog.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -177,6 +178,18 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatLink:
 		case kMsgFormatRule:
 			fTextView->ApplyFormat(message->what);
+			fTextView->MakeFocus(true);
+			break;
+
+		case kMsgFormatTable:
+			(new TableDialog(this))->Show();
+			break;
+
+		case kMsgInsertTable:
+			fTextView->InsertTable(message->GetInt32("columns", 3),
+				message->GetInt32("rows", 2),
+				B_TRANSLATE_COMMENT("Column %number%",
+					"Header of a new table; %number% is the column number"));
 			fTextView->MakeFocus(true);
 			break;
 
@@ -441,6 +454,8 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatLink), 'K'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
 		new BMessage(kMsgFormatRule)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Table…"),
+		new BMessage(kMsgFormatTable), 'T', B_SHIFT_KEY));
 	return menu;
 }
 
@@ -584,6 +599,8 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Link"));
 	_AddToolButton(layout, "—", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
+	_AddToolButton(layout, B_TRANSLATE("Table"), kMsgFormatTable,
+		B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;

@@ -1,8 +1,9 @@
-1	English	application/x-vnd.BeMarkDown	2915787744
+1	English	application/x-vnd.BeMarkDown	3557807367
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 The new language will be used the next time BeMarkDown is started.	App		The new language will be used the next time BeMarkDown is started.
 OK	App		OK
 Untitled	MainWindow		Untitled
+Column %number%	MainWindow	Header of a new table; %number% is the column number	Column %number%
 Save changes to \"%name%\" before closing?	MainWindow		Save changes to \"%name%\" before closing?
 Cancel	MainWindow		Cancel
 Don't save	MainWindow		Don't save
@@ -37,6 +38,7 @@ Numbered list	MainWindow		Numbered list
 Quote	MainWindow		Quote
 Link	MainWindow		Link
 Horizontal rule	MainWindow		Horizontal rule
+Table…	MainWindow		Table…
 View	MainWindow		View
 Show formatting	MainWindow		Show formatting
 Hide Markdown symbols	MainWindow		Hide Markdown symbols
@@ -46,6 +48,12 @@ Font	MainWindow		Font
 Monospaced	MainWindow		Monospaced
 Serif	MainWindow		Serif
 Sans serif	MainWindow		Sans serif
+Table	MainWindow		Table
 Could not open the file.	MainWindow		Could not open the file.
 Could not save the file.	MainWindow		Could not save the file.
 OK	MainWindow		OK
+Insert table	TableDialog		Insert table
+Columns:	TableDialog		Columns:
+Rows:	TableDialog		Rows:
+Cancel	TableDialog		Cancel
+Insert	TableDialog		Insert

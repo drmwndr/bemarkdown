@@ -616,6 +616,50 @@ MarkdownTextView::_InsertLink()
 
 
 void
+MarkdownTextView::InsertTable(int32 columns, int32 rows,
+	const char* headerLabel)
+{
+	if (columns < 1 || rows < 1)
+		return;
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	const char* text = Text();
+
+	// A table needs to start on its own line, after an empty line.
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n\n";
+	else if (start > 1 && text[start - 2] != '\n')
+		result << "\n";
+	int32 firstCell = result.Length() + 2;
+
+	BString header("|");
+	BString separator("|");
+	BString emptyRow("|");
+	int32 firstCellLength = 0;
+	for (int32 column = 1; column <= columns; column++) {
+		BString label(headerLabel);
+		BString number;
+		number << column;
+		label.ReplaceFirst("%number%", number);
+		if (column == 1)
+			firstCellLength = label.Length();
+
+		header << " " << label << " |";
+		separator << " --- |";
+		emptyRow << "  |";
+	}
+	result << header << "\n" << separator << "\n";
+	for (int32 row = 0; row < rows; row++)
+		result << emptyRow << "\n";
+
+	// The first header cell is selected, ready to be typed over.
+	_Replace(start, end, result, firstCell, firstCell + firstCellLength);
+}
+
+
+void
 MarkdownTextView::_InsertRule()
 {
 	int32 start, end;
