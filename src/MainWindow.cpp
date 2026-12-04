@@ -51,7 +51,9 @@
 #include "FindWindow.h"
 #include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
+#include "SafeSave.h"
 #include "TableDialog.h"
+#include "TextEncoding.h"
 #include "TextSearch.h"
 
 
@@ -364,21 +366,8 @@ MainWindow::_UpdateStatus()
 {
 	int32 start, end;
 	fTextView->GetSelection(&start, &end);
-	const char* text = fTextView->Text();
-
-	int32 line = 1;
-	int32 lineStart = 0;
-	for (int32 i = 0; i < end; i++) {
-		if (text[i] == '\n') {
-			line++;
-			lineStart = i + 1;
-		}
-	}
-	int32 column = 1;
-	for (int32 i = lineStart; i < end; i++) {
-		if (((uint8)text[i] & 0xC0) != 0x80)
-			column++;
-	}
+	int32 line, column;
+	fTextView->GetLineAndColumn(end, line, column);
 
 	BString status(B_TRANSLATE("Line %line%, column %column%"));
 	BString number;
@@ -392,12 +381,7 @@ MainWindow::_UpdateStatus()
 		fStatusView->SetText(status);
 
 	// Total characters of the document (not bytes), on the right.
-	int32 length = fTextView->TextLength();
-	int32 characters = 0;
-	for (int32 i = 0; i < length; i++) {
-		if (((uint8)text[i] & 0xC0) != 0x80)
-			characters++;
-	}
+	int32 characters = fTextView->CountCharacters();
 	BString count(B_TRANSLATE("%count% characters"));
 	number = "";
 	number << characters;
@@ -414,9 +398,13 @@ MainWindow::_SchedulePreviewUpdate()
 	if (fPreviewScroll->IsHidden(fPreviewScroll))
 		return;
 
+	// Large documents take longer to render, so they wait for a longer
+	// pause: 0.15 s, plus 0.2 s for each megabyte.
+	bigtime_t delay = 150000 + fTextView->TextLength() / 5;
+
 	delete fPreviewRunner;
 	BMessage message(kMsgUpdatePreview);
-	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 150000, 1);
+	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, delay, 1);
 }
 
 
@@ -985,6 +973,9 @@ MainWindow::_Load(const entry_ref& ref)
 		return status;
 	}
 
+	if (!_ConfirmFileSize(ref, size))
+		return B_CANCELED;
+
 	char* buffer = (char*)malloc(size + 1);
 	if (buffer == NULL) {
 		_ShowError(B_TRANSLATE("Could not open the file."), B_NO_MEMORY);
@@ -998,16 +989,100 @@ MainWindow::_Load(const entry_ref& ref)
 		return bytesRead;
 	}
 
-	fTextView->SetText(buffer, bytesRead);
+	// The editor works in UTF-8. Text in another encoding, broken bytes
+	// and null characters are fixed first, with the user's consent when
+	// the text changes visibly.
+	bool hasNull = false;
+	bool changed = false;
+	std::string fixed;
+	if (!is_valid_utf8(buffer, bytesRead, hasNull)) {
+		int32 choice = _AskEncoding(ref);
+		if (choice == 0) {
+			free(buffer);
+			return B_CANCELED;
+		}
+		fixed = choice == 2 ? windows1252_to_utf8(buffer, bytesRead)
+			: sanitize_utf8(buffer, bytesRead);
+		changed = true;
+	} else if (hasNull) {
+		fixed = sanitize_utf8(buffer, bytesRead);
+		changed = true;
+	}
+
+	if (changed)
+		fTextView->SetText(fixed.data(), fixed.size());
+	else
+		fTextView->SetText(buffer, bytesRead);
 	free(buffer);
 
 	fRef = ref;
 	fHasRef = true;
-	fTextView->SetModified(false);
+	// A fixed text differs from the file: saving writes it in UTF-8.
+	fTextView->SetModified(changed);
 	_UpdateTitle();
 
 	be_roster->AddToRecentDocuments(&fRef, kAppSignature);
 	return B_OK;
+}
+
+
+// Refuses files too large for the editor, and asks before opening large
+// ones. Returns whether the file should be opened.
+bool
+MainWindow::_ConfirmFileSize(const entry_ref& ref, off_t size)
+{
+	if (size <= kLargeFileSize)
+		return true;
+
+	BString megabytes;
+	megabytes.SetToFormat("%.1f", size / (1024.0 * 1024.0));
+
+	if (size > kMaxFileSize) {
+		BString text(B_TRANSLATE("\"%name%\" is too large to open "
+			"(%size% MB). BeMarkDown opens files of up to %limit% MB."));
+		BString limit;
+		limit << (int32)(kMaxFileSize / (1024 * 1024));
+		text.ReplaceFirst("%name%", ref.name);
+		text.ReplaceFirst("%size%", megabytes);
+		text.ReplaceFirst("%limit%", limit);
+
+		BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("OK"),
+			NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
+		alert->SetShortcut(0, B_ESCAPE);
+		alert->Go();
+		return false;
+	}
+
+	BString text(B_TRANSLATE("\"%name%\" is a large file (%size% MB). "
+		"Editing it may be slow.\n\nOpen it anyway?"));
+	text.ReplaceFirst("%name%", ref.name);
+	text.ReplaceFirst("%size%", megabytes);
+
+	BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("Cancel"),
+		B_TRANSLATE("Open"), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	return alert->Go() == 1;
+}
+
+
+// Asks what to do with a file that is not in UTF-8. Returns 0 to cancel,
+// 1 to open it as it is and 2 to convert it from Windows-1252.
+int32
+MainWindow::_AskEncoding(const entry_ref& ref)
+{
+	BString text(B_TRANSLATE("\"%name%\" is not in UTF-8, the text encoding "
+		"BeMarkDown uses. It was probably written in an older encoding.\n\n"
+		"Convert it from Western (Windows-1252, Latin-1)? Accented letters "
+		"are then shown correctly, and the file is saved in UTF-8.\n\n"
+		"Opened as it is, the characters that can't be read are shown as "
+		"�."));
+	text.ReplaceFirst("%name%", ref.name);
+
+	BAlert* alert = new BAlert(kAppName, text.String(), B_TRANSLATE("Cancel"),
+		B_TRANSLATE("Open as it is"), B_TRANSLATE("Convert"),
+		B_WIDTH_AS_USUAL, B_OFFSET_SPACING, B_WARNING_ALERT);
+	alert->SetShortcut(0, B_ESCAPE);
+	return alert->Go();
 }
 
 
@@ -1019,25 +1094,19 @@ MainWindow::_Save()
 		return B_OK;
 	}
 
-	BFile file(&fRef, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-	status_t status = file.InitCheck();
+	// The file is written safely: until the new text is completely on the
+	// disk, the old file stays as it was. It is also marked as Markdown, so
+	// Tracker shows the right icon and opens it with BeMarkDown.
+	BPath path(&fRef);
+	status_t status = path.InitCheck();
 	if (status == B_OK) {
-		ssize_t written = file.Write(fTextView->Text(),
-			fTextView->TextLength());
-		if (written < 0)
-			status = written;
-		else if (written != fTextView->TextLength())
-			status = B_IO_ERROR;
+		status = save_file_safely(path.Path(), fTextView->Text(),
+			fTextView->TextLength(), kMarkdownMimeType);
 	}
 	if (status != B_OK) {
 		_ShowError(B_TRANSLATE("Could not save the file."), status);
 		return status;
 	}
-
-	// Mark the file as Markdown, so Tracker shows the right icon and opens
-	// it with BeMarkDown.
-	BNodeInfo nodeInfo(&file);
-	nodeInfo.SetType(kMarkdownMimeType);
 
 	fTextView->SetModified(false);
 	_UpdateTitle();

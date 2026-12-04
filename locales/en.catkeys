@@ -1,4 +1,4 @@
-1	English	application/x-vnd.BeMarkDown	3162799341
+1	English	application/x-vnd.BeMarkDown	2229481449
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 Authored by: %author%	App		Authored by: %author%
 Made with help from Claude	App		Made with help from Claude
@@ -55,12 +55,17 @@ Table	MainWindow		Table
 Could not open the file.	MainWindow		Could not open the file.
 Could not save the file.	MainWindow		Could not save the file.
 OK	MainWindow		OK
+\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.
+\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?
+Open	MainWindow		Open
+\"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		\"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.
+Open as it is	MainWindow		Open as it is
+Convert	MainWindow		Convert
 Insert table	TableDialog		Insert table
 Choose the size	TableDialog		Choose the size
 Columns:	TableDialog		Columns:
 Rows:	TableDialog		Rows:
 Insert	TableDialog		Insert
-Open	MainWindow		Open
 Code block in a language	MainWindow		Code block in a language
 No languages found	MainWindow		No languages found
 Increase indent	MainWindow		Increase indent

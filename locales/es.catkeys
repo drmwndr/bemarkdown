@@ -1,4 +1,4 @@
-1	Spanish	application/x-vnd.BeMarkDown	3162799341
+1	Spanish	application/x-vnd.BeMarkDown	2229481449
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un editor de Markdown para Haiku, inspirado en el diseño de BeOS.
 Authored by: %author%	App		Creado por: %author%
 Made with help from Claude	App		Hecho con ayuda de Claude
@@ -55,12 +55,17 @@ Table	MainWindow		Tabla
 Could not open the file.	MainWindow		No se pudo abrir el archivo.
 Could not save the file.	MainWindow		No se pudo guardar el archivo.
 OK	MainWindow		Aceptar
+\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" es demasiado grande para abrirlo (%size% MB). BeMarkDown abre archivos de hasta %limit% MB.
+\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" es un archivo grande (%size% MB). La edición puede ser lenta.\n\n¿Abrirlo de todos modos?
+Open	MainWindow		Abrir
+\"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		\"%name%\" no está en UTF-8, la codificación de texto que usa BeMarkDown. Probablemente se escribió con una codificación más antigua.\n\n¿Convertirlo desde la codificación occidental (Windows-1252, Latin-1)? Así las letras acentuadas se muestran correctamente, y el archivo se guarda en UTF-8.\n\nSi se abre tal cual, los caracteres que no se pueden leer se muestran como �.
+Open as it is	MainWindow		Abrir tal cual
+Convert	MainWindow		Convertir
 Insert table	TableDialog		Insertar tabla
 Choose the size	TableDialog		Elija el tamaño
 Columns:	TableDialog		Columnas:
 Rows:	TableDialog		Filas:
 Insert	TableDialog		Insertar
-Open	MainWindow		Abrir
 Code block in a language	MainWindow		Bloque de código en un lenguaje
 No languages found	MainWindow		No se encontraron lenguajes
 Increase indent	MainWindow		Aumentar sangría

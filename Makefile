@@ -21,8 +21,10 @@ SRCS = \
 	src/MarkdownSyntax.cpp \
 	src/MarkdownTextView.cpp \
 	src/PreferencesWindow.cpp \
+	src/SafeSave.cpp \
 	src/Settings.cpp \
 	src/TableDialog.cpp \
+	src/TextEncoding.cpp \
 	src/TextSearch.cpp \
 	src/md4c/md4c.c
 

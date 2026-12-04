@@ -6,12 +6,14 @@
 
 #include "Settings.h"
 
+#include <DataIO.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Message.h>
 #include <Path.h>
 
 #include "Constants.h"
+#include "SafeSave.h"
 
 
 static const char* const kSettingsFileName = "BeMarkDown_settings";
@@ -85,12 +87,13 @@ Settings::Save() const
 	archive.AddBool("keep line breaks", fKeepLineBreaks);
 	archive.AddBool("show outline", fShowOutline);
 
-	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-	status = file.InitCheck();
+	BMallocIO buffer;
+	status = archive.Flatten(&buffer);
 	if (status != B_OK)
 		return status;
 
-	return archive.Flatten(&file);
+	return save_file_safely(path.Path(), buffer.Buffer(),
+		buffer.BufferLength());
 }
 
 

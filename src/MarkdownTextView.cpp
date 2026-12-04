@@ -31,6 +31,26 @@ enum PrefixKind {
 };
 
 
+// Counts the characters (not bytes) and the line breaks in text.
+static void
+count_text(const char* text, int32 length, int32& characters, int32& lines)
+{
+	characters = 0;
+	lines = 0;
+	for (int32 i = 0; i < length; i++) {
+		if (((uint8)text[i] & 0xC0) != 0x80)
+			characters++;
+		if (text[i] == '\n')
+			lines++;
+	}
+}
+
+
+// Documents up to this size are restyled at once when the cursor moves to
+// another line; larger ones after a short pause, to keep the cursor fast.
+static const int32 kInstantHighlightLength = 256 * 1024;
+
+
 static int32
 indent_length(const BString& line)
 {
@@ -98,7 +118,10 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	fDirtyStart(INT32_MAX),
 	fDirtyEnd(-1),
 	fHighlightRunner(NULL),
-	fScratchClipboard("x-vnd.BeMarkDown-format", true)
+	fScratchClipboard("x-vnd.BeMarkDown-format", true),
+	fCharacterCount(0),
+	fLineCacheOffset(0),
+	fLineCacheLine(0)
 {
 	SetStylable(false);
 	SetWordWrap(true);
@@ -239,8 +262,20 @@ void
 MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
+	// Like BTextView, which puts the text within the document.
+	length = std::max((int32)0, length);
+	offset = std::min(std::max((int32)0, offset), TextLength());
+
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
+
+	int32 characters, lines;
+	count_text(text, length, characters, lines);
+	fCharacterCount += characters;
+	if (offset < fLineCacheOffset) {
+		fLineCacheOffset += length;
+		fLineCacheLine += lines;
+	}
 
 	// Remember which text changed, in the new positions.
 	if (fDirtyEnd >= offset)
@@ -279,6 +314,29 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 void
 MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
+	// Like BTextView, which only deletes inside the document.
+	int32 textLength = TextLength();
+	fromOffset = std::min(std::max((int32)0, fromOffset), textLength);
+	toOffset = std::min(std::max((int32)0, toOffset), textLength);
+	if (fromOffset >= toOffset)
+		return;
+
+	// Count what goes away while it is still there.
+	const char* text = Text();
+	int32 characters, lines;
+	count_text(text + fromOffset, toOffset - fromOffset, characters, lines);
+	fCharacterCount = std::max((int32)0, fCharacterCount - characters);
+	if (toOffset <= fLineCacheOffset) {
+		fLineCacheOffset -= toOffset - fromOffset;
+		fLineCacheLine -= lines;
+	} else if (fromOffset < fLineCacheOffset) {
+		int32 before;
+		count_text(text + fromOffset, fLineCacheOffset - fromOffset,
+			characters, before);
+		fLineCacheOffset = fromOffset;
+		fLineCacheLine -= before;
+	}
+
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
 
@@ -320,6 +378,35 @@ MarkdownTextView::ScrollFraction()
 }
 
 
+void
+MarkdownTextView::GetLineAndColumn(int32 offset, int32& line, int32& column)
+{
+	const char* text = Text();
+	offset = std::min(std::max((int32)0, offset), TextLength());
+
+	// Walk from the known line to offset, forward or backward.
+	int32 position = std::min(fLineCacheOffset, TextLength());
+	int32 breaks = fLineCacheLine;
+	for (; position < offset; position++) {
+		if (text[position] == '\n')
+			breaks++;
+	}
+	for (; position > offset; position--) {
+		if (text[position - 1] == '\n')
+			breaks--;
+	}
+	fLineCacheOffset = offset;
+	fLineCacheLine = std::max((int32)0, breaks);
+	line = fLineCacheLine + 1;
+
+	column = 1;
+	for (int32 i = offset; i > 0 && text[i - 1] != '\n'; i--) {
+		if (((uint8)text[i - 1] & 0xC0) != 0x80)
+			column++;
+	}
+}
+
+
 // #pragma mark - Formatting display
 
 
@@ -354,8 +441,12 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 	GetSelection(&start, &end);
 	int32 lineStart, lineEnd;
 	_GetLineRange(start, end, lineStart, lineEnd);
-	if (lineStart != fRevealStart || lineEnd != fRevealEnd)
-		_Highlight();
+	if (lineStart != fRevealStart || lineEnd != fRevealEnd) {
+		if (TextLength() <= kInstantHighlightLength)
+			_Highlight();
+		else
+			_ScheduleHighlight();
+	}
 }
 
 
@@ -363,10 +454,14 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 void
 MarkdownTextView::_ScheduleHighlight()
 {
+	// Large documents take longer to analyze, so they wait for a longer
+	// pause: 0.1 s, plus 0.1 s for each megabyte.
+	bigtime_t delay = 100000 + TextLength() / 10;
+
 	delete fHighlightRunner;
 	BMessage message(kMsgHighlight);
 	fHighlightRunner = new BMessageRunner(BMessenger(this), &message,
-		100000, 1);
+		delay, 1);
 }
 
 
