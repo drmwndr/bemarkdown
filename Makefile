@@ -11,6 +11,7 @@ APP_MIME_SIG = application/x-vnd.BeMarkDown
 
 SRCS = \
 	src/App.cpp \
+	src/CodeLanguages.cpp \
 	src/EditorFont.cpp \
 	src/MainWindow.cpp \
 	src/MarkdownHighlighter.cpp \
@@ -55,3 +56,6 @@ all: default bindcatalogs
 DEVEL_DIRECTORY := \
 	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
 include $(DEVEL_DIRECTORY)/etc/makefile-engine
+
+# Translations can only be embedded once the app is built, also with make -j.
+bindcatalogs: default

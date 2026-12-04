@@ -1,0 +1,19 @@
+# Haiku resource definitions (.rdef)
+name = rdef
+aliases = rdef
+keywords = resource array message archive import enum type
+types = int8 int16 int32 int64 uint8 uint16 uint32 uint64 size_t ssize_t
+types = float double bool string raw buffer rect point rgb_color off_t
+types = time_t pointer mime
+constants = true false
+constants = app_signature app_flags app_version app_name_catalog_entry
+constants = file_types vector_icon large_icon mini_icon
+constants = B_SINGLE_LAUNCH B_MULTIPLE_LAUNCH B_EXCLUSIVE_LAUNCH
+constants = B_BACKGROUND_APP B_ARGV_ONLY
+constants = B_APPV_DEVELOPMENT B_APPV_ALPHA B_APPV_BETA B_APPV_GAMMA
+constants = B_APPV_GOLDEN_MASTER B_APPV_FINAL
+line_comment = //
+block_comment = /* */
+strings = "
+preprocessor = #
+variables = $

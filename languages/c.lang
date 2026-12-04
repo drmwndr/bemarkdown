@@ -1,0 +1,20 @@
+# C and C++
+name = C/C++
+aliases = c cpp c++ cxx cc h hpp hxx objc
+keywords = if else for while do switch case default break continue return goto
+keywords = struct class union enum typedef namespace using template typename
+keywords = public private protected virtual override final friend operator
+keywords = new delete this static const constexpr volatile extern inline
+keywords = mutable explicit sizeof alignof decltype static_cast dynamic_cast
+keywords = const_cast reinterpret_cast try catch throw noexcept auto register
+types = void bool char short int long float double signed unsigned wchar_t
+types = size_t ssize_t off_t int8_t int16_t int32_t int64_t uint8_t uint16_t
+types = uint32_t uint64_t intptr_t uintptr_t char16_t char32_t
+types = status_t int8 int16 int32 int64 uint8 uint16 uint32 uint64 bigtime_t
+types = BString BMessage BWindow BView BApplication BRect BPoint
+constants = true false NULL nullptr B_OK B_ERROR
+line_comment = //
+block_comment = /* */
+strings = " '
+preprocessor = #
+function_calls = yes

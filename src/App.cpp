@@ -11,6 +11,7 @@
 #include <Catalog.h>
 #include <Entry.h>
 #include <FilePanel.h>
+#include <FindDirectory.h>
 #include <InterfaceDefs.h>
 #include <LocaleRoster.h>
 #include <MimeType.h>
@@ -26,6 +27,7 @@
 #include <string.h>
 #include <strings.h>
 
+#include "CodeLanguages.h"
 #include "Constants.h"
 #include "MainWindow.h"
 
@@ -43,6 +45,7 @@ App::App()
 {
 	fSettings.Load();
 	_ApplyLanguage();
+	_LoadCodeLanguages();
 }
 
 
@@ -298,6 +301,46 @@ App::_ApplyLanguage()
 
 	BLocaleRoster::Default()->GetCatalog()->SetTo(info.ref,
 		fSettings.Language().String());
+}
+
+
+// Code highlighting rules (*.lang). The ones next to the application come
+// first; files in the user's folders are read last, so they can add
+// languages or replace built-in ones:
+//   ~/config/non-packaged/data/BeMarkDown/languages
+//   ~/config/settings/BeMarkDown/languages
+void
+App::_LoadCodeLanguages()
+{
+	app_info info;
+	if (GetAppInfo(&info) == B_OK) {
+		BPath path(&info.ref);
+		if (path.GetParent(&path) == B_OK) {
+			// Installed next to the binary, or run from the build folder
+			// (objects.*/BeMarkDown) of the source tree.
+			BPath languages(path.Path(), "languages");
+			if (load_code_languages(languages.Path()) == 0
+				&& path.GetParent(&path) == B_OK) {
+				languages.SetTo(path.Path(), "languages");
+				load_code_languages(languages.Path());
+			}
+		}
+	}
+
+	static const directory_which kDirectories[] = {
+		B_SYSTEM_DATA_DIRECTORY,
+		B_SYSTEM_NONPACKAGED_DATA_DIRECTORY,
+		B_USER_DATA_DIRECTORY,
+		B_USER_NONPACKAGED_DATA_DIRECTORY,
+		B_USER_SETTINGS_DIRECTORY
+	};
+	for (size_t i = 0; i < sizeof(kDirectories) / sizeof(kDirectories[0]);
+			i++) {
+		BPath path;
+		if (find_directory(kDirectories[i], &path) == B_OK
+			&& path.Append("BeMarkDown/languages") == B_OK)
+			load_code_languages(path.Path());
+	}
 }
 
 

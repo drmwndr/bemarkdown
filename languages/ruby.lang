@@ -1,0 +1,15 @@
+# Ruby
+name = Ruby
+aliases = ruby rb
+keywords = BEGIN END alias and begin break case class def defined? do else
+keywords = elsif end ensure for if in module next not or redo rescue retry
+keywords = return then undef unless until when while yield
+keywords = require require_relative include extend attr_accessor
+keywords = attr_reader attr_writer private protected public lambda proc
+types = self super Array Hash String Integer Float Symbol Proc puts print p
+constants = true false nil __FILE__ __LINE__
+line_comment = #
+block_comment = =begin =end
+strings = " ' `
+variables = @ $
+word_chars = ? !

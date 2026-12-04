@@ -1,0 +1,16 @@
+# JavaScript and TypeScript
+name = JavaScript
+aliases = js javascript jsx mjs ts typescript tsx
+keywords = break case catch class const continue debugger default delete do
+keywords = else export extends finally for function if import in instanceof
+keywords = let new return super switch this throw try typeof var void while
+keywords = with yield async await of from as static get set
+keywords = interface type enum implements private public protected readonly
+types = Array Object String Number Boolean Map Set Promise Date RegExp JSON
+types = Math Error console window document number string boolean any
+constants = true false null undefined NaN Infinity
+line_comment = //
+block_comment = /* */
+strings = " ' `
+word_chars = $
+function_calls = yes

@@ -26,7 +26,11 @@ enum {
 
 	// Heading level 1-6, stored in bits 12-14.
 	kSyntaxHeadingShift	= 12,
-	kSyntaxHeadingMask	= 7 << kSyntaxHeadingShift
+	kSyntaxHeadingMask	= 7 << kSyntaxHeadingShift,
+
+	// Code token kind (a CodeToken) inside fenced code blocks, bits 16-19.
+	kSyntaxTokenShift	= 16,
+	kSyntaxTokenMask	= 15 << kSyntaxTokenShift
 };
 
 
@@ -34,6 +38,13 @@ static inline int
 syntax_heading_level(uint32_t flags)
 {
 	return (flags & kSyntaxHeadingMask) >> kSyntaxHeadingShift;
+}
+
+
+static inline int
+syntax_code_token(uint32_t flags)
+{
+	return (flags & kSyntaxTokenMask) >> kSyntaxTokenShift;
 }
 
 

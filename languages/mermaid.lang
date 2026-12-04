@@ -1,0 +1,13 @@
+# Mermaid diagrams (shown as code, not drawn)
+name = Mermaid
+aliases = mermaid mmd
+keywords = graph flowchart sequenceDiagram classDiagram stateDiagram
+keywords = stateDiagram-v2 erDiagram gantt pie journey gitGraph mindmap
+keywords = timeline quadrantChart
+keywords = subgraph end direction participant actor note loop alt else opt
+keywords = par and rect activate deactivate section title dateFormat class
+keywords = state click style linkStyle classDef
+constants = TB TD BT RL LR
+line_comment = %%
+strings = "
+word_chars = -

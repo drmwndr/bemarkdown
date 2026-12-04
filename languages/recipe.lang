@@ -1,0 +1,23 @@
+# HaikuPorts recipes (.recipe): shell scripts with their own variables
+name = HaikuPorts recipe
+aliases = recipe haikuports hpr
+keywords = if then else elif fi for while until do done case esac in select
+keywords = function return local export readonly declare unset break continue
+keywords = BUILD INSTALL TEST PATCH
+types = SUMMARY DESCRIPTION HOMEPAGE COPYRIGHT LICENSE REVISION SOURCE_URI
+types = CHECKSUM_SHA256 SOURCE_DIR SOURCE_FILENAME PATCHES ADDITIONAL_FILES
+types = ARCHITECTURES SECONDARY_ARCHITECTURES DISABLE_SOURCE_PACKAGE
+types = PROVIDES REQUIRES BUILD_REQUIRES BUILD_PREREQUIRES SUPPLEMENTS
+types = CONFLICTS FRESHENS REPLACES TEST_REQUIRES USER_SETTINGS_FILES
+types = GLOBAL_WRITABLE_FILES POST_INSTALL_SCRIPTS PACKAGE_GROUPS
+types = PACKAGE_USERS
+constants = runConfigure defineDebugInfoPackage packageEntries fixPkgconfig
+constants = prepareInstalledDevelLib prepareInstalledDevelLibs
+constants = fixDevelopLibDirReferences addAppDeskbarSymlink
+constants = addPreferencesDeskbarSymlink addResourcesToBinaries
+constants = getPackagePrefix extractDebugInfo cmake make meson ninja
+constants = true false
+line_comment = #
+strings = " ' `
+multiline_strings = yes
+variables = $
