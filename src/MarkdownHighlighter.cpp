@@ -11,6 +11,7 @@
 
 #include <InterfaceDefs.h>
 
+#include "MarkdownRenderer.h"
 #include "MarkdownSyntax.h"
 
 
@@ -126,6 +127,26 @@ MarkdownHighlighter::Highlight(const char* text, int32 length,
 }
 
 
+text_run_array*
+MarkdownHighlighter::RunsFor(const std::vector<RenderedRun>& runs)
+{
+	if (runs.empty())
+		return NULL;
+
+	text_run_array* array = BTextView::AllocRunArray(runs.size());
+	if (array == NULL)
+		return NULL;
+
+	for (size_t i = 0; i < runs.size(); i++) {
+		const Style& style = _StyleFor(runs[i].flags);
+		array->runs[i].offset = runs[i].offset;
+		array->runs[i].font = style.font;
+		array->runs[i].color = style.color;
+	}
+	return array;
+}
+
+
 const MarkdownHighlighter::Style&
 MarkdownHighlighter::_StyleFor(uint32 flags)
 {
@@ -138,7 +159,7 @@ MarkdownHighlighter::_StyleFor(uint32 flags)
 	style.color = fTextColor;
 
 	int level = syntax_heading_level(flags);
-	if ((flags & kSyntaxCode) != 0) {
+	if ((flags & (kSyntaxCode | kSyntaxTable)) != 0) {
 		BFont fixed(be_fixed_font);
 		fixed.SetSize(fBaseFont.Size());
 		style.font = fixed;

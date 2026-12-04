@@ -31,7 +31,8 @@ Settings::Settings()
 	:
 	fEditorFont(kEditorFontMonospaced),
 	fShowFormatting(false),
-	fHideMarkers(true)
+	fHideMarkers(true),
+	fShowPreview(false)
 {
 }
 
@@ -58,6 +59,7 @@ Settings::Load()
 	SetEditorFont(archive.GetInt32("editor font", kEditorFontMonospaced));
 	fShowFormatting = archive.GetBool("show formatting", false);
 	fHideMarkers = archive.GetBool("hide markers", true);
+	fShowPreview = archive.GetBool("show preview", false);
 	return B_OK;
 }
 
@@ -75,6 +77,7 @@ Settings::Save() const
 	archive.AddInt32("editor font", fEditorFont);
 	archive.AddBool("show formatting", fShowFormatting);
 	archive.AddBool("hide markers", fHideMarkers);
+	archive.AddBool("show preview", fShowPreview);
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
 	status = file.InitCheck();

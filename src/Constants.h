@@ -27,6 +27,10 @@ enum {
 	kMsgToggleFormatting	= 'tgfm',
 	kMsgToggleHideMarkers	= 'tghm',
 	kMsgHighlight		= 'hilt',
+	kMsgTogglePreview	= 'tgpv',
+	kMsgTextChanged		= 'txch',
+	kMsgEditorScrolled	= 'edsc',
+	kMsgUpdatePreview	= 'uppv',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.
 	kMsgFormatBold			= 'fbld',

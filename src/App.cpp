@@ -27,7 +27,7 @@ App::App()
 	:
 	BApplication(kAppSignature),
 	fOpenPanel(NULL),
-	fNextWindowFrame(100, 100, 740, 580),
+	fNextWindowFrame(100, 100, 900, 640),
 	fWindowCount(0)
 {
 	fSettings.Load();
@@ -101,6 +101,12 @@ App::MessageReceived(BMessage* message)
 
 		case kMsgToggleHideMarkers:
 			_ToggleHideMarkers();
+			break;
+
+		case kMsgTogglePreview:
+			fSettings.SetShowPreview(!fSettings.ShowPreview());
+			fSettings.Save();
+			_BroadcastSettings();
 			break;
 
 		case kMsgSetLanguage:

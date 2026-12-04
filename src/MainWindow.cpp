@@ -21,6 +21,7 @@
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
 #include <NodeInfo.h>
 #include <Roster.h>
 #include <ScrollView.h>
@@ -36,6 +37,7 @@
 #include "App.h"
 #include "Constants.h"
 #include "EditorFont.h"
+#include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
 
 
@@ -66,11 +68,18 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fFontMenu(NULL),
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
+	fShowPreviewItem(NULL),
+	fPreviewRunner(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false)
 {
 	fTextView = new MarkdownTextView("editor");
+	// Rendered Markdown, on the right of the split view.
+	fPreview = new MarkdownPreview("preview");
+	fPreviewScroll = new BScrollView("previewScroll", fPreview,
+		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
+
 	BScrollView* scrollView = new BScrollView("scroll", fTextView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
 
@@ -78,7 +87,10 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(_BuildMenuBar())
 		.Add(_BuildToolBar())
 		.Add(new BSeparatorView(B_HORIZONTAL))
-		.Add(scrollView);
+		.AddSplit(B_HORIZONTAL, 0, 1.0f)
+			.Add(scrollView, 1.0f)
+			.Add(fPreviewScroll, 1.0f)
+		.End();
 
 	_ApplySettings();
 
@@ -91,6 +103,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 
 MainWindow::~MainWindow()
 {
+	delete fPreviewRunner;
 	delete fSavePanel;
 }
 
@@ -141,6 +154,22 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatRule:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
+			break;
+
+		case kMsgTextChanged:
+			_SchedulePreviewUpdate();
+			break;
+
+		case kMsgUpdatePreview:
+			if (!fPreviewScroll->IsHidden(fPreviewScroll)) {
+				fPreview->Render(fTextView->Text(), fTextView->TextLength());
+				fPreview->ScrollToFraction(fTextView->ScrollFraction());
+			}
+			break;
+
+		case kMsgEditorScrolled:
+			if (!fPreviewScroll->IsHidden(fPreviewScroll))
+				fPreview->ScrollToFraction(fTextView->ScrollFraction());
 			break;
 
 		case kMsgSettingsChanged:
@@ -196,6 +225,19 @@ MainWindow::QuitRequested()
 
 	be_app->PostMessage(kMsgWindowClosed);
 	return true;
+}
+
+
+// The preview is rendered again shortly after typing pauses.
+void
+MainWindow::_SchedulePreviewUpdate()
+{
+	if (fPreviewScroll->IsHidden(fPreviewScroll))
+		return;
+
+	delete fPreviewRunner;
+	BMessage message(kMsgUpdatePreview);
+	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 250000, 1);
 }
 
 
@@ -339,6 +381,12 @@ MainWindow::_BuildViewMenu()
 	menu->AddItem(fHideMarkersItem);
 	menu->AddSeparatorItem();
 
+	fShowPreviewItem = new BMenuItem(B_TRANSLATE("Show preview"),
+		new BMessage(kMsgTogglePreview), 'P', B_SHIFT_KEY);
+	fShowPreviewItem->SetTarget(be_app);
+	menu->AddItem(fShowPreviewItem);
+	menu->AddSeparatorItem();
+
 	// The font only changes how the text is displayed, never the file.
 	fFontMenu = new BMenu(B_TRANSLATE("Font"));
 	fFontMenu->SetRadioMode(true);
@@ -373,6 +421,20 @@ MainWindow::_ApplySettings()
 	int32 type = settings.EditorFont();
 
 	fTextView->SetEditorFont(editor_font(type));
+
+	// The preview reads better in a proportional font: monospaced is only
+	// used for code there.
+	fPreview->SetBaseFont(editor_font(type == kEditorFontMonospaced
+		? kEditorFontSansSerif : type));
+
+	bool previewHidden = fPreviewScroll->IsHidden(fPreviewScroll);
+	if (settings.ShowPreview() && previewHidden) {
+		fPreviewScroll->Show();
+		fPreview->Render(fTextView->Text(), fTextView->TextLength());
+	} else if (!settings.ShowPreview() && !previewHidden)
+		fPreviewScroll->Hide();
+	if (fShowPreviewItem != NULL)
+		fShowPreviewItem->SetMarked(settings.ShowPreview());
 	fTextView->SetHideMarkers(settings.HideMarkers());
 	fTextView->SetShowFormatting(settings.ShowFormatting());
 

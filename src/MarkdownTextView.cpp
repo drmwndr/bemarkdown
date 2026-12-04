@@ -6,12 +6,15 @@
 
 #include "MarkdownTextView.h"
 
+#include <algorithm>
+
 #include <ctype.h>
 #include <string.h>
 
 #include <InterfaceDefs.h>
 #include <MessageRunner.h>
 #include <StringList.h>
+#include <Window.h>
 
 #include "Constants.h"
 
@@ -212,6 +215,8 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 {
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgTextChanged);
 
 	if (fShowFormatting) {
 		_ScheduleHighlight();
@@ -243,9 +248,31 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgTextChanged);
 
 	if (fShowFormatting)
 		_ScheduleHighlight();
+}
+
+
+void
+MarkdownTextView::ScrollTo(BPoint where)
+{
+	BTextView::ScrollTo(where);
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgEditorScrolled);
+}
+
+
+float
+MarkdownTextView::ScrollFraction()
+{
+	float height = TextHeight(0, CountLines()) + 16;
+	float range = height - Bounds().Height();
+	if (range <= 0)
+		return 0;
+	return std::min(1.0f, Bounds().top / range);
 }
 
 

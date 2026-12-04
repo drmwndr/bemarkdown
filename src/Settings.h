@@ -34,6 +34,11 @@ public:
 
 			// With formatting shown, hide the Markdown symbols.
 			bool				HideMarkers() const { return fHideMarkers; }
+
+			// Split view with the rendered Markdown on the right.
+			bool				ShowPreview() const { return fShowPreview; }
+			void				SetShowPreview(bool show)
+									{ fShowPreview = show; }
 			void				SetHideMarkers(bool hide)
 									{ fHideMarkers = hide; }
 
@@ -42,6 +47,7 @@ private:
 			int32				fEditorFont;
 			bool				fShowFormatting;
 			bool				fHideMarkers;
+			bool				fShowPreview;
 };
 
 

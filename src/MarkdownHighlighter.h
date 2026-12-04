@@ -7,6 +7,7 @@
 
 
 #include <map>
+#include <vector>
 
 #include <Font.h>
 #include <GraphicsDefs.h>
@@ -32,6 +33,11 @@ public:
 			text_run_array*		Highlight(const char* text, int32 length,
 									int32 revealStart = 0,
 									int32 revealEnd = 0);
+
+			// Run array for text rendered by render_markdown().
+			text_run_array*		RunsFor(
+									const std::vector<struct RenderedRun>&
+										runs);
 
 private:
 			struct Style {

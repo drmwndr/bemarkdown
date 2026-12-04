@@ -45,6 +45,13 @@ public:
 
 	virtual	void				Select(int32 startOffset, int32 endOffset);
 
+	// Scrolling tells the window, so the preview can follow.
+			using BTextView::ScrollTo;
+	virtual	void				ScrollTo(BPoint where);
+
+			// From 0 (top) to 1 (bottom).
+			float				ScrollFraction();
+
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);

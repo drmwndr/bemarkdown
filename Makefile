@@ -14,9 +14,12 @@ SRCS = \
 	src/EditorFont.cpp \
 	src/MainWindow.cpp \
 	src/MarkdownHighlighter.cpp \
+	src/MarkdownPreview.cpp \
+	src/MarkdownRenderer.cpp \
 	src/MarkdownSyntax.cpp \
 	src/MarkdownTextView.cpp \
-	src/Settings.cpp
+	src/Settings.cpp \
+	src/md4c/md4c.c
 
 RDEFS = BeMarkDown.rdef
 RSRCS =
