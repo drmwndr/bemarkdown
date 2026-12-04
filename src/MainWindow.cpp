@@ -183,6 +183,8 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatQuote:
 		case kMsgFormatLink:
 		case kMsgFormatRule:
+		case kMsgFormatIndent:
+		case kMsgFormatOutdent:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
 			break;
@@ -475,6 +477,10 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatNumberedList), 'N', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
 		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Increase indent"),
+		new BMessage(kMsgFormatIndent), ']'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Decrease indent"),
+		new BMessage(kMsgFormatOutdent), '['));
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
@@ -691,6 +697,10 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Bulleted list"));
 	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
 		B_TRANSLATE("Numbered list"));
+	_AddToolButton(layout, "outdent", kMsgFormatOutdent,
+		B_TRANSLATE("Decrease indent"));
+	_AddToolButton(layout, "indent", kMsgFormatIndent,
+		B_TRANSLATE("Increase indent"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
 	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
