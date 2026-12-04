@@ -693,14 +693,16 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Code block in a language"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
-		B_TRANSLATE("Bulleted list"));
-	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
-		B_TRANSLATE("Numbered list"));
 	_AddToolButton(layout, "outdent", kMsgFormatOutdent,
 		B_TRANSLATE("Decrease indent"));
 	_AddToolButton(layout, "indent", kMsgFormatIndent,
 		B_TRANSLATE("Increase indent"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
+		B_TRANSLATE("Bulleted list"));
+	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
+		B_TRANSLATE("Numbered list"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
 	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
