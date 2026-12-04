@@ -182,8 +182,15 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgFormatTable:
-			(new TableDialog(this))->Show();
+		{
+			// The popup opens at the mouse, like a menu.
+			BPoint where;
+			uint32 buttons;
+			fTextView->GetMouse(&where, &buttons, false);
+			fTextView->ConvertToScreen(&where);
+			(new TableDialog(this, where))->Show();
 			break;
+		}
 
 		case kMsgInsertTable:
 			fTextView->InsertTable(message->GetInt32("columns", 3),

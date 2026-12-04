@@ -1,4 +1,4 @@
-1	French	application/x-vnd.BeMarkDown	3557807367
+1	French	application/x-vnd.BeMarkDown	4285932278
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
 The new language will be used the next time BeMarkDown is started.	App		La nouvelle langue sera utilisée au prochain démarrage de BeMarkDown.
 OK	App		OK
@@ -53,7 +53,7 @@ Could not open the file.	MainWindow		Impossible d'ouvrir le fichier.
 Could not save the file.	MainWindow		Impossible d'enregistrer le fichier.
 OK	MainWindow		OK
 Insert table	TableDialog		Insérer un tableau
+Choose the size	TableDialog		Choisissez la taille
 Columns:	TableDialog		Colonnes :
 Rows:	TableDialog		Lignes :
-Cancel	TableDialog		Annuler
 Insert	TableDialog		Insérer
