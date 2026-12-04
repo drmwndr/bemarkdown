@@ -1,4 +1,4 @@
-1	English	application/x-vnd.BeMarkDown	2989188773
+1	English	application/x-vnd.BeMarkDown	284417454
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 Authored by: %author%	App		Authored by: %author%
 Made with help from Claude	App		Made with help from Claude
@@ -65,3 +65,17 @@ Insert	TableDialog		Insert
 Open	MainWindow		Open
 Code block in a language	MainWindow		Code block in a language
 No languages found	MainWindow		No languages found
+Preferences…	MainWindow		Preferences…
+Preferences	PreferencesWindow		Preferences
+Language:	PreferencesWindow		Language:
+System language	PreferencesWindow		System language
+When the editor opens	PreferencesWindow		When the editor opens
+Show formatting	PreferencesWindow		Show formatting
+Hide Markdown symbols	PreferencesWindow		Hide Markdown symbols
+Show preview	PreferencesWindow		Show preview
+Keep line breaks in preview	PreferencesWindow		Keep line breaks in preview
+Font:	PreferencesWindow		Font:
+Monospaced	PreferencesWindow		Monospaced
+Serif	PreferencesWindow		Serif
+Sans serif	PreferencesWindow		Sans serif
+These are also in the View menu.	PreferencesWindow		These are also in the View menu.
