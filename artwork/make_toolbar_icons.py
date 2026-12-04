@@ -1,452 +1,377 @@
 #!/usr/bin/env python3
 """
-BeMarkDown toolbar icon generator.
+BeMarkDown toolbar icon generator (pixel art, BeOS R5 style).
 
-Draws the toolbar icons in the style of classic BeOS icons: solid objects
-with a little depth, strong colors, dark outlines, light from the top left
-and a soft shadow at the bottom right. Every icon is drawn once here and
-written in two formats, so they never drift apart:
+The toolbar icons are 16 x 16 pixel bitmaps drawn point by point, like the
+mini icons of BeOS R5: a small palette of flat colors, a one pixel black
+outline and a hard drop shadow to the bottom right. The app enlarges them
+without smoothing when the system font is big, so they stay crisp.
 
-  artwork/toolbar/<name>.svg  - to view them or open them in other editors
-  artwork/toolbar/<name>.hvif - Haiku Vector Icon Format, loaded by the app
+Each icon is drawn below as a grid of characters, one character per pixel
+(see PALETTE). Pieces that repeat, like letters and digits, are drawn once
+and placed with compose(), which also adds the outline and the shadow.
 
-It also rewrites the toolbar icon resources in BeMarkDown.rdef (between the
-"Toolbar icons" markers) and writes artwork/toolbar/preview.html, a page that
-shows all the icons at toolbar size and enlarged.
+Running the script, from the repository root:
 
-Run it from the repository root:  python3 artwork/make_toolbar_icons.py
+    python3 artwork/make_toolbar_icons.py
 
-Icons are drawn on a 64 x 64 grid, (0, 0) is the top left corner.
+writes artwork/toolbar/<name>.png and artwork/toolbar/preview.html, and
+rewrites the toolbar icon resources in BeMarkDown.rdef (between the
+"Toolbar icons" markers). It only needs Python 3, nothing else.
 """
-import math, os, re, struct
+import os, re, struct, zlib
 
-# ================================================================ colors
-def hexc(s, a=255):
-    s = s.lstrip('#')
-    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
+SIZE = 16
 
-def lin(p1, p2, *stops):
-    """Linear gradient from point p1 to point p2."""
-    return ('lin', p1, p2, stops)
+# One character per pixel. '.' is transparent.
+PALETTE = {
+    'K': (0, 0, 0),          # outline
+    'W': (255, 255, 255),
+    'L': (216, 216, 216),    # light gray, the BeOS panel color
+    'G': (152, 152, 152),
+    'D': (96, 96, 96),
+    'Y': (255, 203, 0),      # BeOS yellow
+    'y': (255, 241, 156),
+    'O': (203, 152, 0),
+    'R': (232, 0, 0),
+    'r': (152, 0, 0),
+    'B': (40, 88, 232),
+    'b': (0, 40, 152),
+    'c': (152, 184, 255),
+    'N': (0, 176, 0),
+    'n': (0, 100, 0),
+    'T': (0, 160, 160),
+    'P': (152, 0, 200),
+    's': None,               # shadow: black, partly transparent
+}
+SHADOW_ALPHA = 96
 
-def rad(center, radius, *stops):
-    """Circular gradient around center."""
-    return ('rad', center, radius, stops)
+# ================================================================ pieces
+def grid(text):
+    rows = [r for r in text.strip('\n').split('\n')]
+    w = max(len(r) for r in rows)
+    return [r.ljust(w, '.') for r in rows]
 
-OUTLINE = hexc('#101010')
-SHADOW = (0, 0, 0, 70)
-DEPTH = (3, -3)          # how far the objects stand out (towards top right)
-OUT_W = 3                # outline width; HVIF only stores whole numbers
+H = grid("""
+RR..RR
+RR..RR
+RR..RR
+RRRRRR
+RRRRRR
+RR..RR
+RR..RR
+RR..RR
+RR..RR
+""")
+DIGIT = {
+    1: grid("""
+.B.
+BB.
+.B.
+.B.
+.B.
+BBB
+"""),
+    2: grid("""
+BBB.
+...B
+..B.
+.B..
+B...
+BBBB
+"""),
+    3: grid("""
+BBB.
+...B
+.BB.
+...B
+...B
+BBB.
+"""),
+}
+def ball(color, dark):
+    return grid("""
+.cc.
+cWcc
+cccd
+.dd.
+""".replace('c', color).replace('d', dark))
 
-# ================================================================ shapes
-class Icon:
-    def __init__(self):
-        self.shapes = []
+STAR = grid("""
+...K...
+..KyK..
+.KKYKK.
+KyYWYyK
+.KKYKK.
+..KyK..
+...K...
+""")
 
-    def fill(self, contours, style):
-        """Fill one or more closed contours (holes run the other way)."""
-        if contours and isinstance(contours[0][0], (int, float)):
-            contours = [contours]
-        self.shapes.append(dict(paths=[(rnd(c), True) for c in contours],
-                                style=style, stroke=None))
+# ================================================================ drawing
+def blank(w=SIZE, h=SIZE):
+    return [['.'] * w for _ in range(h)]
 
-    def stroke(self, lines, style, width, closed=False, round_ends=True):
-        """Draw lines with a pen of the given width."""
-        if lines and isinstance(lines[0][0], (int, float)):
-            lines = [lines]
-        self.shapes.append(dict(paths=[(rnd(l), closed) for l in lines],
-                                style=style, stroke=(width, round_ends)))
+def place(canvas, piece, x, y):
+    for j, row in enumerate(piece):
+        for i, ch in enumerate(row):
+            if ch != '.' and 0 <= y + j < len(canvas) and 0 <= x + i < len(canvas[0]):
+                canvas[y + j][x + i] = ch
 
-def rnd(pts):
-    return [(round(x, 2), round(y, 2)) for x, y in pts]
+def outside(canvas):
+    """The transparent pixels that can be reached from the edges."""
+    h, w = len(canvas), len(canvas[0])
+    seen = set()
+    todo = [(x, y) for x in range(w) for y in (0, h - 1)] + \
+           [(x, y) for y in range(h) for x in (0, w - 1)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen or not (0 <= x < w and 0 <= y < h) or canvas[y][x] != '.':
+            continue
+        seen.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return seen
 
-def move(pts, dx, dy):
-    return [(x + dx, y + dy) for x, y in pts]
-
-def arc(cx, cy, r, a0, a1, steps=None, ry=None):
-    """Points on a circle; angles in degrees, 0 = right, 90 = down."""
-    ry = r if ry is None else ry
-    steps = steps or max(3, int(abs(a1 - a0) / 15))
-    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / steps)),
-             cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / steps)))
-            for i in range(steps + 1)]
-
-def circle(cx, cy, r, steps=24):
-    return arc(cx, cy, r, 0, 360, steps)[:-1]
-
-# ================================================================ SVG
-def svg_color(c):
-    return 'rgb(%d,%d,%d)' % c[:3], c[3] / 255
-
-def to_svg(icon, size=64, prefix='g'):
-    defs, body = [], []
-    for i, s in enumerate(icon.shapes):
-        d = ''
-        for pts, closed in s['paths']:
-            d += 'M' + ' L'.join('%g,%g' % p for p in pts) + (' Z ' if closed else ' ')
-        st = s['style']
-        if st[0] in ('lin', 'rad'):
-            gid = '%s%d' % (prefix, i)
-            stops = ''.join('<stop offset="%g" stop-color="%s" stop-opacity="%g"/>'
-                            % (o, *svg_color(c)) for o, c in st[3])
-            if st[0] == 'lin':
-                defs.append('<linearGradient id="%s" gradientUnits="userSpaceOnUse" '
-                            'x1="%g" y1="%g" x2="%g" y2="%g">%s</linearGradient>'
-                            % (gid, *st[1], *st[2], stops))
-            else:
-                defs.append('<radialGradient id="%s" gradientUnits="userSpaceOnUse" '
-                            'cx="%g" cy="%g" r="%g">%s</radialGradient>'
-                            % (gid, *st[1], st[2], stops))
-            paint, opacity = 'url(#%s)' % gid, 1
-        else:
-            paint, opacity = svg_color(st)
-        if s['stroke']:
-            w, round_ends = s['stroke']
-            join = 'round' if round_ends else 'miter'
-            cap = 'round' if round_ends else 'butt'
-            attrs = (' fill="none" stroke="%s" stroke-opacity="%g" stroke-width="%g" '
-                     'stroke-linejoin="%s" stroke-linecap="%s"'
-                     % (paint, opacity, w, join, cap))
-        else:
-            attrs = ' fill="%s" fill-opacity="%g"' % (paint, opacity)
-        body.append('<path d="%s"%s/>' % (d.strip(), attrs))
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
-            'viewBox="0 0 64 64"><defs>%s</defs>%s</svg>'
-            % (size, size, ''.join(defs), ''.join(body)))
-
-# ================================================================ HVIF
-def coord(v):
-    if v == int(v) and -32 <= v <= 95:
-        return bytes([int(v) + 32])
-    n = int(round((v + 128.0) * 102.0))
-    assert 0 <= n < 0x8000, v
-    return bytes([0x80 | (n >> 8), n & 0xff])
-
-def float24(v):
-    if abs(v) < 1e-6:
-        return b'\0\0\0'
-    bits = struct.unpack('>I', struct.pack('>f', v))[0]
-    sign = bits >> 31
-    exp = ((bits >> 23) & 0xff) - 127
-    mant = bits & 0x7fffff
-    assert -32 <= exp < 32, v
-    val = (sign << 23) | ((exp + 32) << 17) | (mant >> 6)
-    return bytes([(val >> 16) & 0xff, (val >> 8) & 0xff, val & 0xff])
-
-def linear_matrix(p1, p2):
-    # HVIF gradients run from x=-64 to x=64; map that onto p1->p2.
-    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
-    s = math.hypot(dx, dy) / 128.0
-    a = math.atan2(dy, dx)
-    c, sn = math.cos(a) * s, math.sin(a) * s
-    return (c, sn, -sn, c, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2)
-
-def radial_matrix(center, radius):
-    s = radius / 64.0
-    return (s, 0, 0, s, center[0], center[1])
-
-def to_hvif(icon):
-    styles, style_idx = [], {}
-    paths, path_idx = [], {}
-    shapes = []
-
-    def style(st):
-        key = repr(st)
-        if key in style_idx:
-            return style_idx[key]
-        if st[0] in ('lin', 'rad'):
-            kind = 0 if st[0] == 'lin' else 1
-            matrix = (linear_matrix(st[1], st[2]) if kind == 0
-                      else radial_matrix(st[1], st[2]))
-            b = bytes([2, kind, 0x02, len(st[3])])
-            for v in matrix:
-                b += float24(v)
-            for o, c in st[3]:
-                b += bytes([int(round(o * 255))]) + bytes(c)
-        elif st[3] == 255:
-            b = bytes([3]) + bytes(st[:3])
-        else:
-            b = bytes([1]) + bytes(st)
-        style_idx[key] = len(styles)
-        styles.append(b)
-        return style_idx[key]
-
-    def path(pts, closed):
-        key = (tuple(pts), closed)
-        if key not in path_idx:
-            path_idx[key] = len(paths)
-            flags = 0x08 | (0x02 if closed else 0)     # lines only
-            b = bytes([flags, len(pts)])
-            for x, y in pts:
-                b += coord(x) + coord(y)
-            paths.append(b)
-        return path_idx[key]
-
-    for s in icon.shapes:
-        si = style(s['style'])
-        ps = [path(p, c) for p, c in s['paths']]
-        b = bytes([10, si, len(ps)]) + bytes(ps)
-        if s['stroke']:
-            w, round_ends = s['stroke']
-            assert w == int(w), 'HVIF stroke widths must be whole numbers'
-            # agg line join: 0 miter, 2 round; line cap: 0 butt, 2 round
-            options = 0x22 if round_ends else 0x00
-            b += bytes([0x10, 1, 23, int(w) + 128, options, 4])
-        else:
-            b += bytes([0])
-        shapes.append(b)
-
-    assert len(styles) < 256 and len(paths) < 256 and len(shapes) < 256
-    out = b'ncif'
-    out += bytes([len(styles)]) + b''.join(styles)
-    out += bytes([len(paths)]) + b''.join(paths)
-    out += bytes([len(shapes)]) + b''.join(shapes)
+def outline(canvas):
+    """Black border around everything drawn, touching on all 8 sides."""
+    h, w = len(canvas), len(canvas[0])
+    out = [row[:] for row in canvas]
+    for y in range(h):
+        for x in range(w):
+            if canvas[y][x] != '.':
+                continue
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    yy, xx = y + dy, x + dx
+                    if 0 <= yy < h and 0 <= xx < w and canvas[yy][xx] not in '.K':
+                        out[y][x] = 'K'
     return out
 
-# ================================================================ helpers
-def shade(c, f):
-    """Lighter (f > 1) or darker (f < 1) version of a color."""
-    if f >= 1:
-        return tuple(int(v + (255 - v) * (f - 1)) for v in c[:3]) + (c[3],)
-    return tuple(int(v * f) for v in c[:3]) + (c[3],)
+def shadow(canvas):
+    """Hard drop shadow, one pixel to the bottom right, outside the icon."""
+    h, w = len(canvas), len(canvas[0])
+    free = outside(canvas)
+    out = [row[:] for row in canvas]
+    for y in range(h - 1):
+        for x in range(w - 1):
+            if canvas[y][x] not in '.s' and (x + 1, y + 1) in free:
+                out[y + 1][x + 1] = 's'
+    return out
 
-def front_grad(top, bottom, y0=8, y1=56):
-    """Light at the top left, darker at the bottom right."""
-    return lin((20, y0), (44, y1), (0, top), (1, bottom))
+def compose(*pieces, outlined=True):
+    """Place pieces (grid, x, y) on a canvas, add the outline and shadow."""
+    canvas = blank()
+    for piece, x, y in pieces:
+        place(canvas, piece, x, y)
+    if outlined:
+        canvas = outline(canvas)
+    return canvas
 
-def solid(ic, poly, front, side, depth=DEPTH, shadow=True):
-    """A flat convex object (sheet, disk, panel) with some thickness."""
-    dx, dy = depth
-    if shadow:
-        ic.fill(move(poly, 3, 3), SHADOW)
-    # sides that face up or right are visible
-    n = len(poly)
-    area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1]
-               for i in range(n))
-    for i in range(n):
-        p, q = poly[i], poly[(i + 1) % n]
-        ex, ey = q[0] - p[0], q[1] - p[1]
-        nx, ny = (ey, -ex) if area > 0 else (-ey, ex)
-        if nx * dx + ny * dy <= 0:
-            continue
-        L = math.hypot(nx, ny) or 1
-        col = shade(side, 1.25) if -ny / L > nx / L else side
-        quad = [p, q, (q[0] + dx, q[1] + dy), (p[0] + dx, p[1] + dy)]
-        ic.fill(quad, col)
-        ic.stroke(quad, OUTLINE, 2, closed=True)
-    ic.fill(poly, front)
-    ic.stroke(poly, OUTLINE, OUT_W, closed=True)
+def ring_pixels(color, light, a, b, r):
+    """A chain link: pixels at distance r from the segment a-b."""
+    canvas = blank()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            px, py = x + 0.5, y + 0.5
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            t = max(0, min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)))
+            d = ((px - a[0] - t * dx) ** 2 + (py - a[1] - t * dy) ** 2) ** 0.5
+            if abs(d - r) <= 0.55:
+                canvas[y][x] = light if (px - a[0]) + (py - b[1]) < 0 else color
+    return canvas
 
-def raised(ic, lines, width, front, side, depth=DEPTH, steps=4, shadow=True):
-    """Thick pen lines (letters, bars, rings) standing out of the page."""
-    dx, dy = depth
-    if shadow:
-        ic.stroke([move(l, 3, 3) for l in lines], SHADOW, width + 2)
-    # dark silhouette of the whole body, then its colored side, then the face
-    for k in range(steps, -1, -1):
-        ic.stroke([move(l, dx * k / steps, dy * k / steps) for l in lines],
-                  OUTLINE, width + 2 * OUT_W - 2)
-    for k in range(steps, 0, -1):
-        ic.stroke([move(l, dx * k / steps, dy * k / steps) for l in lines],
-                  side, width)
-    ic.stroke(lines, OUTLINE, width + 2)
-    ic.stroke(lines, front, width)
-
-def ball(ic, cx, cy, r, color):
-    """A shiny ball, lit from the top left."""
-    ic.fill(circle(cx + 2.5, cy + 2.5, r), SHADOW)
-    ic.fill(circle(cx, cy, r), rad((cx - r * 0.35, cy - r * 0.4), r * 1.6,
-                                   (0, shade(color, 1.75)), (0.45, color),
-                                   (1, shade(color, 0.45))))
-    ic.stroke(circle(cx, cy, r), OUTLINE, 2, closed=True)
-
-def star(ic, cx, cy, r):
-    """A yellow sparkle, the BeOS sign for something new."""
-    pts = []
-    for i in range(8):
-        a = math.radians(i * 45 - 90)
-        rr = r if i % 2 == 0 else r * 0.38
-        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
-    ic.fill(pts, rad((cx - 2, cy - 2), r, (0, hexc('#ffffd0')), (0.5, hexc('#ffe030')),
-                     (1, hexc('#ff9a00'))))
-    ic.stroke(pts, OUTLINE, 2, closed=True)
-
-# ================================================================ palette
-RED = (hexc('#ff8a6a'), hexc('#c81e0a'), hexc('#8a1206'))
-BLUE = (hexc('#8ab4ff'), hexc('#1f48c8'), hexc('#102a80'))
-GREEN = (hexc('#9af07a'), hexc('#1e9a28'), hexc('#0e5a14'))
-TEAL = (hexc('#80f0e0'), hexc('#0e8a90'), hexc('#06505a'))
-PURPLE = (hexc('#d8a0ff'), hexc('#7a28c8'), hexc('#481478'))
-ORANGE = (hexc('#ffe080'), hexc('#ff8a00'), hexc('#a04800'))
-STEEL = (hexc('#f0f4ff'), hexc('#7888a8'), hexc('#3a4660'))
-GRAY = (hexc('#e8e8e8'), hexc('#8a8a8a'), hexc('#505050'))
-
-def colored(pal):
-    light, mid, dark = pal
-    return front_grad(light, mid), dark
+def finish(canvas):
+    return [''.join(row) for row in shadow(canvas)]
 
 # ================================================================ icons
 def icon_new():
-    ic = Icon()
-    page = [(12, 8), (38, 8), (50, 20), (50, 58), (12, 58)]
-    solid(ic, page, front_grad(hexc('#ffffff'), hexc('#c8d4e8')), hexc('#8a96b0'))
-    ear = [(38, 8), (38, 20), (50, 20)]
-    ic.fill(ear, lin((38, 20), (44, 14), (0, hexc('#9aa8c4')), (1, hexc('#e8eef8'))))
-    ic.stroke(ear, OUTLINE, 2, closed=True)
-    for y in (28, 35, 42):
-        ic.stroke([(18, y), (42, y)], hexc('#7a9ad8'), 3)
-    star(ic, 46, 48, 14)
-    return ic
+    doc = grid("""
+KKKKKKKK....
+KWWWWWWKK...
+KWWWWWWKLK..
+KWccccWKLLK.
+KWWWWWWKKKKK
+KWccccccccLK
+KWWWWWWWWWLK
+KWccccccccLK
+KWWWWWWWWWLK
+KWccccccccLK
+KWWWWWWWWWLK
+KWccccccWWLK
+KWWWWWWWWWLK
+KLLLLLLLLLLK
+KKKKKKKKKKKK
+""")
+    c = compose((doc, 1, 0), outlined=False)
+    place(c, STAR, 9, 9)
+    return finish(c)
 
 def icon_open():
-    ic = Icon()
-    back = [(6, 14), (22, 14), (26, 20), (54, 20), (54, 56), (6, 56)]
-    ic.fill(move(back, 3, 3), SHADOW)
-    ic.fill(back, front_grad(hexc('#e8b030'), hexc('#a06800')))
-    ic.stroke(back, OUTLINE, OUT_W, closed=True)
-    sheet = [(14, 6), (40, 6), (48, 14), (48, 40), (14, 40)]
-    ic.fill(sheet, front_grad(hexc('#ffffff'), hexc('#d0d8e8')))
-    ic.stroke(sheet, OUTLINE, 2, closed=True)
-    for y in (16, 23):
-        ic.stroke([(20, y), (40, y)], hexc('#7a9ad8'), 3)
-    flap = [(12, 30), (62, 30), (54, 56), (6, 56)]
-    ic.fill(flap, lin((20, 30), (40, 58), (0, hexc('#fff0a0')), (1, hexc('#f0b020'))))
-    ic.stroke(flap, OUTLINE, OUT_W, closed=True)
-    ic.stroke([(15, 34), (57, 34)], hexc('#fffbe0'), 2)
-    return ic
+    return finish(compose((grid("""
+................
+.KKKK...........
+KyYYYK..........
+KYOOOOKKKKKKK...
+KYOWWWWWWWWOOK..
+KYOWccccccWOOK..
+KYOWWWWWWWWOOK..
+KYOKKKKKKKKKKKKK
+KYKyyyyyyyyyyyK.
+KYKYYYYYYYYYYYK.
+KKYYYYYYYYYYYK..
+KKYYYYYYYYYYYK..
+KYYYYYYYYYYYK...
+KOOOOOOOOOOOK...
+KKKKKKKKKKKKK...
+"""), 0, 0), outlined=False))
 
 def icon_save():
-    ic = Icon()
-    body = [(8, 8), (50, 8), (56, 14), (56, 58), (8, 58)]
-    solid(ic, body, front_grad(hexc('#6a8cf0'), hexc('#1a2e90')), hexc('#101c60'))
-    shutter = [(18, 8), (44, 8), (44, 26), (18, 26)]
-    ic.fill(shutter, lin((18, 8), (44, 26), (0, hexc('#ffffff')), (0.5, hexc('#c0c8d8')),
-                         (1, hexc('#7884a0'))))
-    ic.stroke(shutter, OUTLINE, 2, closed=True)
-    slot = [(34, 12), (40, 12), (40, 22), (34, 22)]
-    ic.fill(slot, hexc('#283050'))
-    label = [(15, 34), (49, 34), (49, 58), (15, 58)]
-    ic.fill(label, front_grad(hexc('#ffffff'), hexc('#dcdcdc'), 34, 58))
-    ic.stroke(label, OUTLINE, 2, closed=True)
-    for y in (42, 49):
-        ic.stroke([(21, y), (43, y)], hexc('#e04020'), 3)
-    return ic
-
-H_GLYPH = [[(10, 12), (10, 50)], [(30, 12), (30, 50)], [(10, 31), (30, 31)]]
-DIGITS = {
-    1: [[(42, 30), (48, 25), (48, 52)]],
-    2: [arc(48, 32, 6.5, 195, 375) + [(41, 52), (56, 52)]],
-    3: [arc(48, 32, 6, 200, 450) + arc(48, 44.5, 7, 270, 520)],
-}
+    return finish(compose((grid("""
+KKKKKKKKKKKK..
+KcBKLLLLDLKBK.
+KcBKWLLLDLKBBK
+KcBKLLLLDLKBBK
+KcBKKKKKKKKBBK
+KcBBBBBBBBBBBK
+KcKKKKKKKKKKbK
+KcKWWWWWWWWKbK
+KcKWRRRRRRWKbK
+KcKWWWWWWWWKbK
+KcKWRRRRRRWKbK
+KcKWWWWWWWWKbK
+KBKWWWWWWWWKbK
+KKKKKKKKKKKKKK
+"""), 1, 1), outlined=False))
 
 def icon_heading(level):
-    ic = Icon()
-    f, s = colored(RED)
-    raised(ic, H_GLYPH, 8, f, s)
-    f, s = colored(BLUE)
-    raised(ic, DIGITS[level], 5, f, s)
-    return ic
+    return finish(compose((H, 1, 2), (DIGIT[level], 10, 7)))
 
 def icon_bold():
-    ic = Icon()
-    b = ([(18, 54), (18, 10), (32, 10)] + arc(32, 20.5, 10.5, 270, 450)[1:]
-         + [(18, 31), (34, 31)] + arc(34, 42.5, 11.5, 270, 450)[1:] + [(18, 54)])
-    f, s = colored(BLUE)
-    raised(ic, [b], 9, f, s)
-    return ic
+    return finish(compose((grid("""
+cBBBBB.
+BBB.BBB
+BBB.BBB
+BBB.BBB
+BBBBBB.
+BBB.BBB
+BBB.BBB
+BBB.BBB
+BBB.BBB
+BBBBBB.
+"""), 4, 2)))
 
 def icon_italic():
-    ic = Icon()
-    f, s = colored(GREEN)
-    raised(ic, [[(38, 10), (27, 54)], [(28, 10), (48, 10)], [(17, 54), (37, 54)]], 7, f, s)
-    return ic
+    return finish(compose((grid("""
+...NNNNN
+.....NN.
+.....NN.
+....NN..
+....NN..
+...NN...
+...NN...
+..NN....
+..NN....
+NNNNN...
+"""), 3, 2)))
 
 def icon_strike():
-    ic = Icon()
-    s_glyph = arc(32, 21, 11, 335, 90, 14) + arc(32, 43, 11, 270, 515, 14)
-    f, s = colored(PURPLE)
-    raised(ic, [s_glyph], 7, f, s)
-    f, s = colored(RED)
-    raised(ic, [[(8, 32), (56, 32)]], 5, f, s, shadow=False)
-    return ic
+    c = compose((grid("""
+.PPPPP.
+PP...PP
+PP.....
+PP.....
+.PPPPP.
+.....PP
+.....PP
+PP...PP
+PP...PP
+.PPPPP.
+"""), 4, 2))
+    bar = compose((grid("RRRRRRRRRRRR"), 2, 7))
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if bar[y][x] != '.':
+                c[y][x] = bar[y][x]
+    return finish(c)
 
 def icon_code():
-    ic = Icon()
-    f, s = colored(TEAL)
-    raised(ic, [[(22, 18), (8, 33), (22, 48)], [(42, 18), (56, 33), (42, 48)],
-                [(36, 12), (28, 54)]], 6, f, s)
-    return ic
+    less = grid("""
+...TT
+..TT.
+.TT..
+TT...
+.TT..
+..TT.
+...TT
+""")
+    slash = grid("""
+..TT
+..TT
+.TT.
+.TT.
+.TT.
+TT..
+TT..
+""")
+    more = [row[::-1] for row in less]
+    return finish(compose((less, 0, 4), (slash, 6, 4), (more, 11, 4)))
 
-def list_lines(ic, rows):
-    f, s = colored(GRAY)
-    raised(ic, [[(30, y), (56, y)] for y in rows], 5, f, s, steps=2)
+def list_icon(markers):
+    pieces = list(markers)
+    for y in (3, 8, 13):
+        pieces.append((grid('GGGGGGGG'), 7, y))
+    return finish(compose(*pieces))
 
 def icon_bullets():
-    ic = Icon()
-    rows = (14, 32, 50)
-    list_lines(ic, rows)
-    for y, pal in zip(rows, (RED, GREEN, BLUE)):
-        ball(ic, 13, y, 7, pal[1])
-    return ic
+    return list_icon([(ball('R', 'r'), 1, 1), (ball('N', 'n'), 1, 6),
+                      (ball('B', 'b'), 1, 11)])
 
 def icon_numbers():
-    ic = Icon()
-    rows = (20, 46)
-    list_lines(ic, rows)
-    f, s = colored(BLUE)
-    raised(ic, [move(l, -36, -18) for l in DIGITS[1]], 5, f, s)
-    raised(ic, [move(l, -35, 8) for l in DIGITS[2]], 5, f, s)
-    return ic
+    return finish(compose((DIGIT[1], 2, 1), (DIGIT[2], 1, 9),
+                          (grid('GGGGGGG'), 8, 3), (grid('GGGGGGG'), 8, 11)))
 
 def icon_quote():
-    ic = Icon()
-    f, s = colored(ORANGE)
-    marks = []
-    for x in (18, 42):
-        marks.append([(x, 38), (x, 38)])
-        marks.append([(x - 2, 36), (x - 1, 26), (x + 6, 16)])
-    # the tail first, then the round part (a very short, very thick line)
-    raised(ic, [m for m in marks if m[0] != m[1]], 7, f, s)
-    raised(ic, [m for m in marks if m[0] == m[1]], 16, f, s, shadow=False)
-    return ic
-
-def ring(cx, cy, angle):
-    """A chain link: a long rounded ring, turned by angle degrees."""
-    pts = arc(10, 0, 9, -90, 90, 8, ry=7) + arc(-10, 0, 9, 90, 270, 8, ry=7)
-    a = math.radians(angle)
-    pts = [(cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a))
-           for x, y in pts]
-    return pts + [pts[0]]
+    mark = grid("""
+..YY
+.YY.
+YYYY
+YYYY
+.YY.
+""")
+    return finish(compose((mark, 2, 5), (mark, 8, 5)))
 
 def icon_link():
-    ic = Icon()
-    f, s = colored(STEEL)
-    raised(ic, [ring(21, 42, -45)], 6, f, s)
-    raised(ic, [ring(42, 21, -45)], 6, f, s)
-    return ic
+    a = ring_pixels('G', 'L', (4.5, 11.5), (6.5, 9.5), 2.4)
+    b = ring_pixels('G', 'L', (9.5, 6.5), (11.5, 4.5), 2.4)
+    c = blank()
+    place(c, [''.join(r) for r in a], 0, 0)
+    place(c, [''.join(r) for r in b], 0, 0)
+    return finish(outline(c))
 
 def icon_rule():
-    ic = Icon()
-    for y in (12, 20, 46, 54):
-        ic.stroke([(10, y), (54, y)], hexc('#8a8a8a'), 3)
-    f, s = colored(RED)
-    raised(ic, [[(8, 33), (56, 33)]], 8, f, s)
-    return ic
+    c = compose((grid('RRRRRRRRRRRRRR\nRRRRRRRRRRRRRR\nrrrrrrrrrrrrrr'), 1, 7))
+    for y in (3, 12):
+        for x in range(2, 14):
+            c[y][x] = 'G'
+    return finish(c)
 
 def icon_table():
-    ic = Icon()
-    grid = [(8, 10), (54, 10), (54, 56), (8, 56)]
-    solid(ic, grid, front_grad(hexc('#ffffff'), hexc('#d4dce8')), hexc('#7a8aa8'))
-    header = [(8, 10), (54, 10), (54, 23), (8, 23)]
-    ic.fill(header, front_grad(hexc('#8ab4ff'), hexc('#1f48c8'), 10, 23))
-    for y in (23, 34, 45):
-        ic.stroke([(8, y), (54, y)], OUTLINE, 2)
-    for x in (23.5, 38.5):
-        ic.stroke([(x, 10), (x, 56)], OUTLINE, 2)
-    ic.stroke(grid, OUTLINE, OUT_W, closed=True)
-    return ic
+    return finish(compose((grid("""
+KKKKKKKKKKKKK
+KcccKcccKcccK
+KBBBKBBBKBBBK
+KBBBKBBBKBBBK
+KKKKKKKKKKKKK
+KWWWKWWWKWWWK
+KWWWKWWWKWWWK
+KKKKKKKKKKKKK
+KWWWKWWWKWWWK
+KWWWKWWWKWWWK
+KKKKKKKKKKKKK
+KWWWKWWWKWWWK
+KWWWKWWWKWWWK
+KKKKKKKKKKKKK
+"""), 1, 1), outlined=False))
 
-# name used in the resources -> drawing
 ICONS = [
     ('new', icon_new), ('open', icon_open), ('save', icon_save),
     ('heading1', lambda: icon_heading(1)), ('heading2', lambda: icon_heading(2)),
@@ -458,58 +383,86 @@ ICONS = [
 ]
 FIRST_ID = 1001     # resource ids; the app loads the icons by name
 
-# ================================================================ main
-def preview(svgs):
-    cells = ''.join(
-        '<div class="c"><div>%s</div><div class="big">%s</div><p>%s</p></div>'
-        % (s.replace('width="64" height="64"', 'width="24" height="24"'),
-           s.replace('width="64" height="64"', 'width="64" height="64"'), n)
-        for n, s in svgs)
-    bar = ''.join('<span class="b">%s</span>'
-                  % s.replace('width="64" height="64"', 'width="24" height="24"')
-                  for n, s in svgs)
+# ================================================================ output
+def rgba(rows):
+    """The icon as rows of (r, g, b, a)."""
+    out = []
+    for row in rows:
+        line = []
+        for ch in row:
+            if ch == '.':
+                line.append((0, 0, 0, 0))
+            elif ch == 's':
+                line.append((0, 0, 0, SHADOW_ALPHA))
+            else:
+                line.append(PALETTE[ch] + (255,))
+        out.append(line)
+    return out
+
+def png(pixels, scale=1):
+    h, w = len(pixels) * scale, len(pixels[0]) * scale
+    raw = b''
+    for row in pixels:
+        line = b'\0' + b''.join(bytes(p) * scale for p in row)
+        raw += line * scale
+    def chunk(t, d):
+        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+def bgra(pixels):
+    """Raw bytes in the order of Haiku's B_RGBA32 color space."""
+    return b''.join(bytes((b, g, r, a)) for row in pixels for r, g, b, a in row)
+
+def preview(names):
+    import base64
+    def img(name, scale):
+        return '<img src="%s.png" width="%d" height="%d">' % (name, 16 * scale, 16 * scale)
+    bar = ''.join('<span class="b">%s</span>' % img(n, 1) for n in names)
+    bar2 = ''.join('<span class="b">%s</span>' % img(n, 2) for n in names)
+    cells = ''.join('<div class="c">%s<p>%s</p></div>' % (img(n, 4), n) for n in names)
     return ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
             'body{background:#d8d8d8;font:12px sans-serif;margin:16px}'
-            '.bar{background:#e0e0e0;border:1px solid #999;padding:3px;display:inline-flex;gap:2px}'
-            '.b{padding:3px;display:inline-block;line-height:0}'
-            '.g{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}'
-            '.c{background:#e8e8e8;border:1px solid #aaa;padding:8px;width:84px;text-align:center}'
-            '.big{margin-top:6px}p{margin:4px 0 0}</style></head><body>'
-            '<div class="bar">%s</div><div class="g">%s</div></body></html>' % (bar, cells))
+            'img{image-rendering:pixelated}'
+            '.bar{background:#d8d8d8;border:1px solid #888;border-color:#fff #888 #888 #fff;'
+            'padding:2px;display:inline-flex;gap:1px;margin-bottom:8px}'
+            '.b{padding:3px;line-height:0}'
+            '.g{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}'
+            '.c{background:#e0e0e0;border:1px solid #aaa;padding:8px;width:76px;text-align:center}'
+            'p{margin:4px 0 0}</style></head><body>'
+            '<div class="bar">%s</div><br><div class="bar">%s</div><div class="g">%s</div>'
+            '</body></html>' % (bar, bar2, cells))
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     outdir = os.path.join(root, 'artwork', 'toolbar')
     os.makedirs(outdir, exist_ok=True)
-    blocks, svgs = [], []
+    blocks = []
     for i, (name, draw) in enumerate(ICONS):
-        ic = draw()
-        svg = to_svg(ic, prefix=name + '-')
-        svgs.append((name, svg))
-        with open(os.path.join(outdir, name + '.svg'), 'w') as f:
-            f.write(svg + '\n')
-        data = to_hvif(ic)
-        with open(os.path.join(outdir, name + '.hvif'), 'wb') as f:
-            f.write(data)
-        hexdata = data.hex().upper()
-        lines = ['\t$"%s"' % hexdata[j:j + 64] for j in range(0, len(hexdata), 64)]
-        blocks.append('resource(%d, "toolbar:%s") #\'VICN\' array {\n%s\n};'
+        rows = draw()
+        assert len(rows) == SIZE and all(len(r) == SIZE for r in rows), name
+        pixels = rgba(rows)
+        with open(os.path.join(outdir, name + '.png'), 'wb') as f:
+            f.write(png(pixels))
+        data = bgra(pixels).hex().upper()
+        lines = ['\t$"%s"' % data[j:j + 64] for j in range(0, len(data), 64)]
+        blocks.append('resource(%d, "toolbar:%s") #\'RAWT\' array {\n%s\n};'
                       % (FIRST_ID + i, name, '\n'.join(lines)))
-        print('%-14s %5d bytes of HVIF' % (name, len(data)))
     with open(os.path.join(outdir, 'preview.html'), 'w') as f:
-        f.write(preview(svgs))
+        f.write(preview([n for n, _ in ICONS]))
 
     begin = '// Toolbar icons, generated by artwork/make_toolbar_icons.py'
     end = '// End of toolbar icons'
-    section = begin + '\n\n' + '\n\n'.join(blocks) + '\n\n' + end
+    section = (begin + '\n// 16 x 16 pixels, B_RGBA32 (blue, green, red, alpha)\n\n'
+               + '\n\n'.join(blocks) + '\n\n' + end)
     rdef = os.path.join(root, 'BeMarkDown.rdef')
     text = open(rdef).read()
-    if begin in text:
-        text = re.sub(re.escape(begin) + '.*?' + re.escape(end), lambda _: section,
-                      text, flags=re.S)
-    else:
+    text = re.sub(r'// Toolbar icons, generated by .*?' + re.escape(end), lambda _: section,
+                  text, flags=re.S)
+    if begin not in text:
         text = text.rstrip('\n') + '\n\n' + section + '\n'
     open(rdef, 'w').write(text)
+    print('%d icons written' % len(ICONS))
 
 if __name__ == '__main__':
     main()

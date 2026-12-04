@@ -38,11 +38,14 @@ so in your pull request so the next person knows which file is the source.
 
 ## Toolbar icons
 
-The toolbar icons are drawn in the same BeOS style by
-`make_toolbar_icons.py`. It writes one `.svg` and one `.hvif` file per icon in
-`artwork/toolbar/`, a `preview.html` page that shows them all, and the
-`toolbar:<name>` resources in `BeMarkDown.rdef`. To change an icon, edit its
-`icon_...` function in the script, then run:
+The toolbar icons are 16 x 16 pixel art in the style of BeOS R5 mini icons:
+flat colors from a small palette, a black outline and a hard shadow. They are
+drawn in `make_toolbar_icons.py` as grids of characters, one character per
+pixel (the `PALETTE` at the top says which color each letter is). The script
+writes one `.png` per icon and a `preview.html` page in `artwork/toolbar/`,
+and the `toolbar:<name>` resources in `BeMarkDown.rdef`. With a big system
+font, the app enlarges the icons 2 or 3 times, pixel by pixel. To change an
+icon, edit its grid in the script, then run:
 
     python3 artwork/make_toolbar_icons.py
     make
@@ -87,11 +90,14 @@ Avise no pull request para que a próxima pessoa saiba qual arquivo é a fonte.
 
 ## Ícones da barra de ferramentas
 
-Os ícones da barra seguem o mesmo estilo BeOS e são desenhados pelo
-`make_toolbar_icons.py`. Ele gera um `.svg` e um `.hvif` por ícone em
-`artwork/toolbar/`, a página `preview.html` com todos eles e os recursos
-`toolbar:<nome>` no `BeMarkDown.rdef`. Para mudar um ícone, altere a função
-`icon_...` dele no script e rode:
+Os ícones da barra são pixel art de 16 x 16, no estilo dos mini-ícones do
+BeOS R5: cores chapadas de uma paleta pequena, contorno preto e sombra dura.
+Eles são desenhados no `make_toolbar_icons.py` como grades de caracteres, um
+caractere por pixel (a `PALETTE` no início diz qual cor é cada letra). O
+script gera um `.png` por ícone e a página `preview.html` em
+`artwork/toolbar/`, e os recursos `toolbar:<nome>` no `BeMarkDown.rdef`. Com
+fonte grande no sistema, o app amplia os ícones 2 ou 3 vezes, pixel a pixel.
+Para mudar um ícone, altere a grade dele no script e rode:
 
     python3 artwork/make_toolbar_icons.py
     make
