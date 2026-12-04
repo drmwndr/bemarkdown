@@ -287,21 +287,8 @@ MainWindow::_UpdateStatus()
 {
 	int32 start, end;
 	fTextView->GetSelection(&start, &end);
-	const char* text = fTextView->Text();
-
-	int32 line = 1;
-	int32 lineStart = 0;
-	for (int32 i = 0; i < end; i++) {
-		if (text[i] == '\n') {
-			line++;
-			lineStart = i + 1;
-		}
-	}
-	int32 column = 1;
-	for (int32 i = lineStart; i < end; i++) {
-		if (((uint8)text[i] & 0xC0) != 0x80)
-			column++;
-	}
+	int32 line, column;
+	fTextView->GetLineAndColumn(end, line, column);
 
 	BString status(B_TRANSLATE("Line %line%, column %column%"));
 	BString number;
@@ -315,12 +302,7 @@ MainWindow::_UpdateStatus()
 		fStatusView->SetText(status);
 
 	// Total characters of the document (not bytes), on the right.
-	int32 length = fTextView->TextLength();
-	int32 characters = 0;
-	for (int32 i = 0; i < length; i++) {
-		if (((uint8)text[i] & 0xC0) != 0x80)
-			characters++;
-	}
+	int32 characters = fTextView->CountCharacters();
 	BString count(B_TRANSLATE("%count% characters"));
 	number = "";
 	number << characters;

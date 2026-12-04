@@ -52,6 +52,19 @@ public:
 			// From 0 (top) to 1 (bottom).
 			float				ScrollFraction();
 
+			// Characters (not bytes) in the whole text. Kept up to date while
+			// the text changes, so asking is instant.
+			int32				CountCharacters() const
+									{ return fCharacterCount; }
+
+			// Line and column of offset, counted from 1. Lines are the lines
+			// of the text, not the ones wrapped by the window width; the
+			// column counts characters, not bytes. Only the text between the
+			// last asked offset and this one is read, so following the
+			// cursor stays fast in long documents.
+			void				GetLineAndColumn(int32 offset, int32& line,
+									int32& column);
+
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);
@@ -100,6 +113,12 @@ private:
 			MarkdownHighlighter	fHighlighter;
 			BMessageRunner*		fHighlightRunner;
 			BClipboard			fScratchClipboard;
+
+			int32				fCharacterCount;
+			// A known line: the text before fLineCacheOffset has
+			// fLineCacheLine line breaks.
+			int32				fLineCacheOffset;
+			int32				fLineCacheLine;
 };
 
 
