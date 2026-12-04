@@ -400,6 +400,23 @@ def icon_numbers():
     raised(ic, [move(l, -35, 8) for l in DIGITS[2]], 5, f, s)
     return ic
 
+def indent_icon(right):
+    ic = Icon()
+    f, s = colored(GRAY)
+    raised(ic, [[(8, 10), (56, 10)], [(30, 24), (56, 24)], [(30, 38), (56, 38)],
+                [(8, 52), (56, 52)]], 5, f, s, steps=2)
+    arrow = [(4, 26), (12, 26), (12, 19), (24, 31), (12, 43), (12, 36), (4, 36)]
+    if not right:
+        arrow = [(28 - x, y) for x, y in arrow][::-1]
+    solid(ic, arrow, hexc('#20b030'), hexc('#0e5a14'))
+    return ic
+
+def icon_indent():
+    return indent_icon(True)
+
+def icon_outdent():
+    return indent_icon(False)
+
 def icon_quote():
     ic = Icon()
     f, s = colored(ORANGE)
@@ -456,6 +473,7 @@ ICONS = [
     ('bold', icon_bold), ('italic', icon_italic), ('strikethrough', icon_strike),
     ('code', icon_code),
     ('bullets', icon_bullets), ('numbers', icon_numbers), ('quote', icon_quote),
+    ('indent', icon_indent), ('outdent', icon_outdent),
     ('link', icon_link), ('rule', icon_rule), ('table', icon_table),
 ]
 FIRST_ID = 1001     # resource ids; the app loads the icons by name

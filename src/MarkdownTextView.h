@@ -74,6 +74,7 @@ private:
 			// Inline styles: **bold**, _italic_, ~~strikethrough~~, `code`
 			void				_ToggleInline(const char* marker);
 			void				_ToggleCode();
+			void				_ChangeIndent(bool increase);
 
 			// Line styles: headings, lists and quotes
 			void				_ToggleHeading(int level);
