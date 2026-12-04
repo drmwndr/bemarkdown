@@ -89,6 +89,8 @@ private:
 			bool				fHideMarkers;
 			int32				fRevealStart;
 			int32				fRevealEnd;
+			int32				fDirtyStart;
+			int32				fDirtyEnd;
 			MarkdownHighlighter	fHighlighter;
 			BMessageRunner*		fHighlightRunner;
 			BClipboard			fScratchClipboard;

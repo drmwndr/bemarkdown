@@ -92,6 +92,8 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	fHideMarkers(false),
 	fRevealStart(-1),
 	fRevealEnd(-1),
+	fDirtyStart(INT32_MAX),
+	fDirtyEnd(-1),
 	fHighlightRunner(NULL),
 	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
@@ -159,6 +161,7 @@ MarkdownTextView::SetShowFormatting(bool show)
 	fShowFormatting = show;
 	if (show) {
 		SetStylable(true);
+		fHighlighter.Invalidate();
 		_Highlight();
 	} else {
 		// Back to plain text: one font and color for everything.
@@ -215,6 +218,13 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 {
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
+
+	// Remember which text changed, in the new positions.
+	if (fDirtyEnd >= offset)
+		fDirtyEnd += length;
+	fDirtyStart = std::min(fDirtyStart, offset);
+	fDirtyEnd = std::max(fDirtyEnd, offset + length);
+
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgTextChanged);
 
@@ -248,6 +258,17 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
+
+	if (fDirtyEnd > toOffset)
+		fDirtyEnd -= toOffset - fromOffset;
+	else if (fDirtyEnd > fromOffset)
+		fDirtyEnd = fromOffset;
+	if (fDirtyStart > fromOffset)
+		fDirtyStart = std::max(fromOffset,
+			fDirtyStart - (toOffset - fromOffset));
+	fDirtyStart = std::min(fDirtyStart, fromOffset);
+	fDirtyEnd = std::max(fDirtyEnd, fromOffset);
+
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgTextChanged);
 
@@ -328,10 +349,16 @@ MarkdownTextView::_Highlight()
 		return;
 
 	int32 length = TextLength();
+	int32 dirtyStart = fDirtyStart;
+	int32 dirtyEnd = fDirtyEnd;
+	fDirtyStart = INT32_MAX;
+	fDirtyEnd = -1;
+
 	if (length == 0) {
 		// Sets the style that the next typed text will get.
 		rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
 		SetFontAndColor(&fEditorFont, B_FONT_ALL, &color);
+		fHighlighter.Invalidate();
 		return;
 	}
 
@@ -340,12 +367,14 @@ MarkdownTextView::_Highlight()
 	GetSelection(&start, &end);
 	_GetLineRange(start, end, fRevealStart, fRevealEnd);
 
+	int32 rangeStart, rangeEnd;
 	text_run_array* runs = fHighlighter.Highlight(Text(), length,
-		fRevealStart, fRevealEnd + 1);
+		fRevealStart, fRevealEnd + 1, dirtyStart, dirtyEnd, rangeStart,
+		rangeEnd);
 	if (runs == NULL)
 		return;
 
-	SetRunArray(0, length, runs);
+	SetRunArray(rangeStart, rangeEnd, runs);
 	FreeRunArray(runs);
 }
 

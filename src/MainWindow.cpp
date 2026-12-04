@@ -238,7 +238,7 @@ MainWindow::_SchedulePreviewUpdate()
 
 	delete fPreviewRunner;
 	BMessage message(kMsgUpdatePreview);
-	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 250000, 1);
+	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 150000, 1);
 }
 
 

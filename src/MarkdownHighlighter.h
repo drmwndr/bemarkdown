@@ -28,11 +28,19 @@ public:
 			// passed to Highlight(), so the text reads like formatted text.
 			void				SetHideMarkers(bool hide);
 
-			// Returns a run array for the whole text, to be freed with
-			// BTextView::FreeRunArray(), or NULL if text is empty.
+			// Styles the text and returns a run array for the part whose
+			// style changed since the previous call, [rangeStart, rangeEnd),
+			// with offsets relative to rangeStart. Returns NULL when nothing
+			// changed. Free the result with BTextView::FreeRunArray().
+			// [dirtyStart, dirtyEnd) is the text edited since the previous
+			// call, which always needs new styles.
 			text_run_array*		Highlight(const char* text, int32 length,
-									int32 revealStart = 0,
-									int32 revealEnd = 0);
+									int32 revealStart, int32 revealEnd,
+									int32 dirtyStart, int32 dirtyEnd,
+									int32& rangeStart, int32& rangeEnd);
+
+			// Makes the next Highlight() style the whole text.
+			void				Invalidate();
 
 			// Run array for text rendered by render_markdown().
 			text_run_array*		RunsFor(
@@ -57,6 +65,7 @@ private:
 			rgb_color			fLinkColor;
 			rgb_color			fQuoteColor;
 			std::map<uint32, Style>	fStyles;
+			std::vector<uint32>	fLastFlags;
 };
 
 
