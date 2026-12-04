@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "CodeLanguages.h"
 #include "MarkdownSyntax.h"
 #include "md4c/md4c.h"
 
@@ -44,6 +45,11 @@ struct Renderer {
 	bool					inCodeBlock;
 	bool					keepLineBreaks;
 
+	// A code block with a known language is collected, then written with
+	// its code tokens colored.
+	const CodeLanguage*		codeLanguage;
+	std::string				code;
+
 	// Tables are collected first, then written with aligned columns.
 	bool					inTable;
 	std::vector<std::vector<std::string> > rows;
@@ -59,6 +65,7 @@ struct Renderer {
 		itemStart(false),
 		inCodeBlock(false),
 		keepLineBreaks(true),
+		codeLanguage(NULL),
 		inTable(false),
 		headerRows(0),
 		inHeader(false)
@@ -139,6 +146,7 @@ struct Renderer {
 	}
 
 	void Text(MD_TEXTTYPE type, const char* text, size_t size);
+	void WriteCode();
 	void WriteTable();
 };
 
@@ -224,6 +232,14 @@ Renderer::Text(MD_TEXTTYPE type, const char* text, size_t size)
 		return;
 	}
 
+	if (codeLanguage != NULL) {
+		if (type == MD_TEXT_NULLCHAR)
+			code += "\xEF\xBF\xBD";
+		else
+			code.append(text, size);
+		return;
+	}
+
 	uint32_t flags = Flags();
 
 	switch (type) {
@@ -274,6 +290,33 @@ Renderer::Text(MD_TEXTTYPE type, const char* text, size_t size)
 			Break(1);
 		start = i + 1;
 	}
+}
+
+
+void
+Renderer::WriteCode()
+{
+	std::vector<uint8_t> tokens(code.size() + 1);
+	tokenize_code(*codeLanguage, code.c_str(), 0, code.size(), &tokens[0]);
+
+	uint32_t base = Flags();
+	size_t start = 0;
+	for (size_t i = 0; i <= code.size(); i++) {
+		bool lineEnd = i == code.size() || code[i] == '\n';
+		if (!lineEnd && (i == start || tokens[i] == tokens[start]))
+			continue;
+		if (i > start) {
+			Flush();
+			uint8_t token = tokens[start] != kTokenNone
+				? tokens[start] : (uint8_t)kTokenPlain;
+			Append(code.c_str() + start, i - start,
+				base | ((uint32_t)token << kSyntaxTokenShift));
+		}
+		if (lineEnd && i < code.size())
+			Break(1);
+		start = lineEnd ? i + 1 : i;
+	}
+	code.clear();
 }
 
 
@@ -399,10 +442,17 @@ enter_block(MD_BLOCKTYPE type, void* detail, void* userData)
 		}
 
 		case MD_BLOCK_CODE:
+		{
 			renderer.Flush();
 			renderer.inCodeBlock = true;
 			renderer.flagStack.push_back(kSyntaxCode);
+
+			const MD_ATTRIBUTE& lang = ((MD_BLOCK_CODE_DETAIL*)detail)->lang;
+			renderer.codeLanguage = lang.size > 0
+				? find_code_language(lang.text, lang.size) : NULL;
+			renderer.code.clear();
 			break;
+		}
 
 		case MD_BLOCK_HTML:
 		case MD_BLOCK_P:
@@ -458,8 +508,13 @@ leave_block(MD_BLOCKTYPE type, void*, void* userData)
 			renderer.Break(renderer.lists.back().tight ? 1 : 2);
 			break;
 
-		case MD_BLOCK_H:
 		case MD_BLOCK_CODE:
+			if (renderer.codeLanguage != NULL) {
+				renderer.WriteCode();
+				renderer.codeLanguage = NULL;
+			}
+			// fall through
+		case MD_BLOCK_H:
 			renderer.flagStack.pop_back();
 			renderer.inCodeBlock = false;
 			renderer.Break(2);

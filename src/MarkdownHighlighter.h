@@ -64,6 +64,7 @@ private:
 			rgb_color			fCodeColor;
 			rgb_color			fLinkColor;
 			rgb_color			fQuoteColor;
+			rgb_color			fTokenColors[16];
 			std::map<uint32, Style>	fStyles;
 			std::vector<uint32>	fLastFlags;
 };

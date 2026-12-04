@@ -1,0 +1,12 @@
+# Shell scripts (sh, bash)
+name = Shell
+aliases = sh bash shell zsh ksh shellscript
+keywords = if then else elif fi for while until do done case esac in select
+keywords = function return local export readonly declare unset break continue
+types = echo cd printf read test source exit set shift trap eval exec cp mv
+types = rm mkdir ls cat grep sed awk find make
+constants = true false
+line_comment = #
+strings = " ' `
+multiline_strings = yes
+variables = $

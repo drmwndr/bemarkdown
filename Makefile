@@ -11,6 +11,7 @@ APP_MIME_SIG = application/x-vnd.BeMarkDown
 
 SRCS = \
 	src/App.cpp \
+	src/CodeLanguages.cpp \
 	src/EditorFont.cpp \
 	src/MainWindow.cpp \
 	src/MarkdownHighlighter.cpp \

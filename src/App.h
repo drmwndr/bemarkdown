@@ -32,6 +32,7 @@ public:
 
 private:
 			void				_ApplyLanguage();
+			void				_LoadCodeLanguages();
 			void				_FitAboutWindow(BAboutWindow* about);
 			void				_RegisterMarkdownType();
 			void				_SetLanguage(const char* language);

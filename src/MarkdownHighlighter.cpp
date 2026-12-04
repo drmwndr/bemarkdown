@@ -13,6 +13,7 @@
 
 #include <InterfaceDefs.h>
 
+#include "CodeLanguages.h"
 #include "MarkdownRenderer.h"
 #include "MarkdownSyntax.h"
 
@@ -66,6 +67,29 @@ MarkdownHighlighter::UpdateColors()
 	fQuoteColor = blend(fTextColor, background, 0.3f);
 	fCodeColor = dark ? make_color(230, 140, 90) : make_color(160, 60, 0);
 	fLinkColor = dark ? make_color(110, 170, 255) : make_color(0, 80, 200);
+
+	// Code tokens inside ```language blocks
+	for (int i = 0; i < 16; i++)
+		fTokenColors[i] = fCodeColor;
+	fTokenColors[kTokenPlain] = fTextColor;
+	fTokenColors[kTokenComment] = blend(fTextColor, background, 0.45f);
+	fTokenColors[kTokenKeyword] = dark
+		? make_color(210, 140, 235) : make_color(140, 0, 150);
+	fTokenColors[kTokenType] = dark
+		? make_color(90, 205, 205) : make_color(0, 115, 125);
+	fTokenColors[kTokenString] = dark
+		? make_color(150, 215, 125) : make_color(20, 125, 20);
+	fTokenColors[kTokenNumber] = dark
+		? make_color(230, 140, 90) : make_color(170, 70, 0);
+	fTokenColors[kTokenConstant] = dark
+		? make_color(240, 125, 125) : make_color(175, 30, 30);
+	fTokenColors[kTokenPreprocessor] = dark
+		? make_color(215, 185, 95) : make_color(125, 95, 0);
+	fTokenColors[kTokenVariable] = dark
+		? make_color(120, 175, 255) : make_color(0, 85, 195);
+	fTokenColors[kTokenFunction] = dark
+		? make_color(165, 165, 255) : make_color(55, 55, 165);
+
 	fStyles.clear();
 	fLastFlags.clear();
 }
@@ -218,6 +242,8 @@ MarkdownHighlighter::_StyleFor(uint32 flags)
 		face |= B_ITALIC_FACE;
 	if ((flags & kSyntaxStrike) != 0)
 		face |= B_STRIKEOUT_FACE;
+	if (syntax_code_token(flags) == kTokenComment && _HasItalic(style.font))
+		face |= B_ITALIC_FACE;
 	if ((flags & kSyntaxLink) != 0 && (flags & kSyntaxMarker) == 0)
 		face |= B_UNDERSCORE_FACE;
 	if ((flags & kSyntaxListMarker) != 0)
@@ -232,6 +258,8 @@ MarkdownHighlighter::_StyleFor(uint32 flags)
 		style.color = fBackgroundColor;
 	} else if ((flags & (kSyntaxMarker | kSyntaxURL)) != 0)
 		style.color = fMarkerColor;
+	else if (syntax_code_token(flags) != kTokenNone)
+		style.color = fTokenColors[syntax_code_token(flags)];
 	else if ((flags & kSyntaxCode) != 0)
 		style.color = fCodeColor;
 	else if ((flags & (kSyntaxLink | kSyntaxListMarker)) != 0)

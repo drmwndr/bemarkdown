@@ -1,0 +1,7 @@
+# HTML and XML
+name = HTML
+aliases = html htm xhtml xml svg
+markup_tags = yes
+case_insensitive = yes
+block_comment = <!-- -->
+strings = "

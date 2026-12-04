@@ -1,0 +1,7 @@
+# JSON
+name = JSON
+aliases = json jsonc json5
+constants = true false null
+strings = "
+line_comment = //
+block_comment = /* */
