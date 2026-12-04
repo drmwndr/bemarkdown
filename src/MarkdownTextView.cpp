@@ -6,12 +6,15 @@
 
 #include "MarkdownTextView.h"
 
+#include <algorithm>
+
 #include <ctype.h>
 #include <string.h>
 
 #include <InterfaceDefs.h>
 #include <MessageRunner.h>
 #include <StringList.h>
+#include <Window.h>
 
 #include "Constants.h"
 
@@ -89,6 +92,9 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	fHideMarkers(false),
 	fRevealStart(-1),
 	fRevealEnd(-1),
+	fReplacing(false),
+	fDirtyStart(INT32_MAX),
+	fDirtyEnd(-1),
 	fHighlightRunner(NULL),
 	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
@@ -156,6 +162,7 @@ MarkdownTextView::SetShowFormatting(bool show)
 	fShowFormatting = show;
 	if (show) {
 		SetStylable(true);
+		fHighlighter.Invalidate();
 		_Highlight();
 	} else {
 		// Back to plain text: one font and color for everything.
@@ -213,6 +220,15 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
 
+	// Remember which text changed, in the new positions.
+	if (fDirtyEnd >= offset)
+		fDirtyEnd += length;
+	fDirtyStart = std::min(fDirtyStart, offset);
+	fDirtyEnd = std::max(fDirtyEnd, offset + length);
+
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgTextChanged);
+
 	if (fShowFormatting) {
 		_ScheduleHighlight();
 		return;
@@ -244,8 +260,41 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
 
+	if (fDirtyEnd > toOffset)
+		fDirtyEnd -= toOffset - fromOffset;
+	else if (fDirtyEnd > fromOffset)
+		fDirtyEnd = fromOffset;
+	if (fDirtyStart > fromOffset)
+		fDirtyStart = std::max(fromOffset,
+			fDirtyStart - (toOffset - fromOffset));
+	fDirtyStart = std::min(fDirtyStart, fromOffset);
+	fDirtyEnd = std::max(fDirtyEnd, fromOffset);
+
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgTextChanged);
+
 	if (fShowFormatting)
 		_ScheduleHighlight();
+}
+
+
+void
+MarkdownTextView::ScrollTo(BPoint where)
+{
+	BTextView::ScrollTo(where);
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgEditorScrolled);
+}
+
+
+float
+MarkdownTextView::ScrollFraction()
+{
+	float height = TextHeight(0, CountLines()) + 16;
+	float range = height - Bounds().Height();
+	if (range <= 0)
+		return 0;
+	return std::min(1.0f, Bounds().top / range);
 }
 
 
@@ -271,7 +320,10 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 {
 	BTextView::Select(startOffset, endOffset);
 
-	if (!fShowFormatting || !fHideMarkers)
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgCaretMoved);
+
+	if (!fShowFormatting || !fHideMarkers || fReplacing)
 		return;
 
 	int32 start, end;
@@ -301,10 +353,16 @@ MarkdownTextView::_Highlight()
 		return;
 
 	int32 length = TextLength();
+	int32 dirtyStart = fDirtyStart;
+	int32 dirtyEnd = fDirtyEnd;
+	fDirtyStart = INT32_MAX;
+	fDirtyEnd = -1;
+
 	if (length == 0) {
 		// Sets the style that the next typed text will get.
 		rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
 		SetFontAndColor(&fEditorFont, B_FONT_ALL, &color);
+		fHighlighter.Invalidate();
 		return;
 	}
 
@@ -313,12 +371,14 @@ MarkdownTextView::_Highlight()
 	GetSelection(&start, &end);
 	_GetLineRange(start, end, fRevealStart, fRevealEnd);
 
+	int32 rangeStart, rangeEnd;
 	text_run_array* runs = fHighlighter.Highlight(Text(), length,
-		fRevealStart, fRevealEnd + 1);
+		fRevealStart, fRevealEnd + 1, dirtyStart, dirtyEnd, rangeStart,
+		rangeEnd);
 	if (runs == NULL)
 		return;
 
-	SetRunArray(0, length, runs);
+	SetRunArray(rangeStart, rangeEnd, runs);
 	FreeRunArray(runs);
 }
 
@@ -556,6 +616,50 @@ MarkdownTextView::_InsertLink()
 
 
 void
+MarkdownTextView::InsertTable(int32 columns, int32 rows,
+	const char* headerLabel)
+{
+	if (columns < 1 || rows < 1)
+		return;
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	const char* text = Text();
+
+	// A table needs to start on its own line, after an empty line.
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n\n";
+	else if (start > 1 && text[start - 2] != '\n')
+		result << "\n";
+	int32 firstCell = result.Length() + 2;
+
+	BString header("|");
+	BString separator("|");
+	BString emptyRow("|");
+	int32 firstCellLength = 0;
+	for (int32 column = 1; column <= columns; column++) {
+		BString label(headerLabel);
+		BString number;
+		number << column;
+		label.ReplaceFirst("%number%", number);
+		if (column == 1)
+			firstCellLength = label.Length();
+
+		header << " " << label << " |";
+		separator << " --- |";
+		emptyRow << "  |";
+	}
+	result << header << "\n" << separator << "\n";
+	for (int32 row = 0; row < rows; row++)
+		result << emptyRow << "\n";
+
+	// The first header cell is selected, ready to be typed over.
+	_Replace(start, end, result, firstCell, firstCell + firstCellLength);
+}
+
+
+void
 MarkdownTextView::_InsertRule()
 {
 	int32 start, end;
@@ -613,6 +717,9 @@ void
 MarkdownTextView::_Replace(int32 start, int32 end, const BString& text,
 	int32 selectStart, int32 selectEnd)
 {
+	// Restyling in the middle of the replacement (from Select()) would
+	// work on half-changed text: do it once, at the end.
+	fReplacing = true;
 	Select(start, end);
 
 	if (text.IsEmpty()) {
@@ -628,5 +735,9 @@ MarkdownTextView::_Replace(int32 start, int32 end, const BString& text,
 	}
 
 	Select(start + selectStart, start + selectEnd);
+	fReplacing = false;
+
+	if (fShowFormatting)
+		_Highlight();
 	ScrollToSelection();
 }

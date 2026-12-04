@@ -22,6 +22,7 @@ enum {
 	kSyntaxQuote		= 1 << 7,
 	kSyntaxListMarker	= 1 << 8,	// "-", "*", "+", "1." starting a list item
 	kSyntaxRule			= 1 << 9,	// horizontal rule
+	kSyntaxTable		= 1 << 10,	// table text (preview only)
 
 	// Heading level 1-6, stored in bits 12-14.
 	kSyntaxHeadingShift	= 12,

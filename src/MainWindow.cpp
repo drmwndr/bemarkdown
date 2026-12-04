@@ -21,11 +21,13 @@
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
 #include <NodeInfo.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <SpaceLayoutItem.h>
+#include <StringView.h>
 #include <String.h>
 
 #include <algorithm>
@@ -36,7 +38,9 @@
 #include "App.h"
 #include "Constants.h"
 #include "EditorFont.h"
+#include "MarkdownPreview.h"
 #include "MarkdownTextView.h"
+#include "TableDialog.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -66,11 +70,28 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fFontMenu(NULL),
 	fShowFormattingItem(NULL),
 	fHideMarkersItem(NULL),
+	fShowPreviewItem(NULL),
+	fLineBreaksItem(NULL),
+	fPreviewRunner(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false)
 {
 	fTextView = new MarkdownTextView("editor");
+	// Rendered Markdown, on the right of the split view.
+	fPreview = new MarkdownPreview("preview");
+	fPreviewScroll = new BScrollView("previewScroll", fPreview,
+		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
+
+	// Status bar under the editor: cursor line and column.
+	fStatusView = new BStringView("status", "");
+	BFont statusFont(be_plain_font);
+	statusFont.SetSize(ceilf(statusFont.Size() * 0.9f));
+	fStatusView->SetFont(&statusFont);
+	fCountView = new BStringView("count", "");
+	fCountView->SetFont(&statusFont);
+	fCountView->SetAlignment(B_ALIGN_RIGHT);
+
 	BScrollView* scrollView = new BScrollView("scroll", fTextView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
 
@@ -78,7 +99,23 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(_BuildMenuBar())
 		.Add(_BuildToolBar())
 		.Add(new BSeparatorView(B_HORIZONTAL))
-		.Add(scrollView);
+		.AddSplit(B_HORIZONTAL, 0, 1.0f)
+			// The status bar belongs to the editor column only.
+			.AddGroup(B_VERTICAL, 0, 1.0f)
+				.Add(scrollView)
+				.Add(new BSeparatorView(B_HORIZONTAL))
+				.AddGroup(B_HORIZONTAL, 0)
+					.SetInsets(B_USE_HALF_ITEM_INSETS, 2,
+						B_USE_HALF_ITEM_INSETS, 2)
+					.Add(fStatusView)
+					.AddGlue()
+					.Add(fCountView)
+				.End()
+			.End()
+			.Add(fPreviewScroll, 1.0f)
+		.End();
+
+	_UpdateStatus();
 
 	_ApplySettings();
 
@@ -91,6 +128,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 
 MainWindow::~MainWindow()
 {
+	delete fPreviewRunner;
 	delete fSavePanel;
 }
 
@@ -141,6 +179,46 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatRule:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
+			break;
+
+		case kMsgFormatTable:
+		{
+			// The popup opens at the mouse, like a menu.
+			BPoint where;
+			uint32 buttons;
+			fTextView->GetMouse(&where, &buttons, false);
+			fTextView->ConvertToScreen(&where);
+			(new TableDialog(this, where))->Show();
+			break;
+		}
+
+		case kMsgInsertTable:
+			fTextView->InsertTable(message->GetInt32("columns", 3),
+				message->GetInt32("rows", 2),
+				B_TRANSLATE_COMMENT("Column %number%",
+					"Header of a new table; %number% is the column number"));
+			fTextView->MakeFocus(true);
+			break;
+
+		case kMsgTextChanged:
+			_SchedulePreviewUpdate();
+			_UpdateStatus();
+			break;
+
+		case kMsgCaretMoved:
+			_UpdateStatus();
+			break;
+
+		case kMsgUpdatePreview:
+			if (!fPreviewScroll->IsHidden(fPreviewScroll)) {
+				fPreview->Render(fTextView->Text(), fTextView->TextLength());
+				fPreview->ScrollToFraction(fTextView->ScrollFraction());
+			}
+			break;
+
+		case kMsgEditorScrolled:
+			if (!fPreviewScroll->IsHidden(fPreviewScroll))
+				fPreview->ScrollToFraction(fTextView->ScrollFraction());
 			break;
 
 		case kMsgSettingsChanged:
@@ -196,6 +274,70 @@ MainWindow::QuitRequested()
 
 	be_app->PostMessage(kMsgWindowClosed);
 	return true;
+}
+
+
+// Line and column of the cursor, counted from 1. Lines are the lines of
+// the text, not the ones wrapped by the window width; the column counts
+// characters, not bytes.
+void
+MainWindow::_UpdateStatus()
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	const char* text = fTextView->Text();
+
+	int32 line = 1;
+	int32 lineStart = 0;
+	for (int32 i = 0; i < end; i++) {
+		if (text[i] == '\n') {
+			line++;
+			lineStart = i + 1;
+		}
+	}
+	int32 column = 1;
+	for (int32 i = lineStart; i < end; i++) {
+		if (((uint8)text[i] & 0xC0) != 0x80)
+			column++;
+	}
+
+	BString status(B_TRANSLATE("Line %line%, column %column%"));
+	BString number;
+	number << line;
+	status.ReplaceFirst("%line%", number);
+	number = "";
+	number << column;
+	status.ReplaceFirst("%column%", number);
+
+	if (status != fStatusView->Text())
+		fStatusView->SetText(status);
+
+	// Total characters of the document (not bytes), on the right.
+	int32 length = fTextView->TextLength();
+	int32 characters = 0;
+	for (int32 i = 0; i < length; i++) {
+		if (((uint8)text[i] & 0xC0) != 0x80)
+			characters++;
+	}
+	BString count(B_TRANSLATE("%count% characters"));
+	number = "";
+	number << characters;
+	count.ReplaceFirst("%count%", number);
+	if (count != fCountView->Text())
+		fCountView->SetText(count);
+}
+
+
+// The preview is rendered again shortly after typing pauses.
+void
+MainWindow::_SchedulePreviewUpdate()
+{
+	if (fPreviewScroll->IsHidden(fPreviewScroll))
+		return;
+
+	delete fPreviewRunner;
+	BMessage message(kMsgUpdatePreview);
+	fPreviewRunner = new BMessageRunner(BMessenger(this), &message, 150000, 1);
 }
 
 
@@ -319,6 +461,8 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatLink), 'K'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
 		new BMessage(kMsgFormatRule)));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Table…"),
+		new BMessage(kMsgFormatTable), 'T', B_SHIFT_KEY));
 	return menu;
 }
 
@@ -337,6 +481,17 @@ MainWindow::_BuildViewMenu()
 		new BMessage(kMsgToggleHideMarkers), 'H', B_SHIFT_KEY);
 	fHideMarkersItem->SetTarget(be_app);
 	menu->AddItem(fHideMarkersItem);
+	menu->AddSeparatorItem();
+
+	fShowPreviewItem = new BMenuItem(B_TRANSLATE("Show preview"),
+		new BMessage(kMsgTogglePreview), 'P', B_SHIFT_KEY);
+	fShowPreviewItem->SetTarget(be_app);
+	menu->AddItem(fShowPreviewItem);
+
+	fLineBreaksItem = new BMenuItem(B_TRANSLATE("Keep line breaks in preview"),
+		new BMessage(kMsgToggleLineBreaks));
+	fLineBreaksItem->SetTarget(be_app);
+	menu->AddItem(fLineBreaksItem);
 	menu->AddSeparatorItem();
 
 	// The font only changes how the text is displayed, never the file.
@@ -373,6 +528,25 @@ MainWindow::_ApplySettings()
 	int32 type = settings.EditorFont();
 
 	fTextView->SetEditorFont(editor_font(type));
+
+	// The preview reads better in a proportional font: monospaced is only
+	// used for code there.
+	fPreview->SetBaseFont(editor_font(type == kEditorFontMonospaced
+		? kEditorFontSansSerif : type));
+
+	bool previewHidden = fPreviewScroll->IsHidden(fPreviewScroll);
+	if (settings.ShowPreview() && previewHidden) {
+		fPreviewScroll->Show();
+		fPreview->Render(fTextView->Text(), fTextView->TextLength());
+	} else if (!settings.ShowPreview() && !previewHidden)
+		fPreviewScroll->Hide();
+	fPreview->SetKeepLineBreaks(settings.KeepLineBreaks());
+	if (fShowPreviewItem != NULL)
+		fShowPreviewItem->SetMarked(settings.ShowPreview());
+	if (fLineBreaksItem != NULL) {
+		fLineBreaksItem->SetMarked(settings.KeepLineBreaks());
+		fLineBreaksItem->SetEnabled(settings.ShowPreview());
+	}
 	fTextView->SetHideMarkers(settings.HideMarkers());
 	fTextView->SetShowFormatting(settings.ShowFormatting());
 
@@ -432,6 +606,8 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Link"));
 	_AddToolButton(layout, "—", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
+	_AddToolButton(layout, B_TRANSLATE("Table"), kMsgFormatTable,
+		B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;
@@ -551,6 +727,14 @@ MainWindow::_SaveAs()
 	else
 		name.SetToFormat("%s.md", B_TRANSLATE("Untitled"));
 	fSavePanel->SetSaveText(name.String());
+
+	// Over this window, and always fully on screen.
+	BWindow* panel = fSavePanel->Window();
+	if (panel->Lock()) {
+		panel->CenterIn(Frame());
+		panel->MoveOnScreen(B_MOVE_IF_PARTIALLY_OFFSCREEN);
+		panel->Unlock();
+	}
 	fSavePanel->Show();
 }
 

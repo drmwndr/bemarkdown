@@ -15,16 +15,21 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
 - warns before closing a window with unsaved changes
 - formatting toolbar and Format menu: headings, bold, italic, strikethrough,
   code, bulleted and numbered lists, quotes, links and horizontal rules
-  (each one toggles on and off and can be undone)
+  (each one toggles on and off and can be undone), plus a Table… command
+  that inserts an empty table of the chosen size
 - choice of display font in the View menu: monospaced, serif or sans serif
 - optional formatting while you edit (View > Show formatting): headings,
   emphasis, code, links, lists and quotes are shown with fonts and colors;
   the Markdown symbols can be hidden (View > Hide Markdown symbols) and
   reappear only on the line being edited
+- split view (View > Show preview): the plain text on the left and the
+  rendered Markdown on the right, updated as you type and scrolled along
+  with the editor; rendering uses [md4c](https://github.com/mity/md4c)
+  (GitHub flavored Markdown: tables, task lists, strikethrough, autolinks)
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
   system language by default, or the one chosen in the **Language** menu
 
-Planned next: a split view with the rendered Markdown. See the [issues](https://github.com/drmwndr/bemarkdown/issues).
+This completes the planned MVP. Next: see the [issues](https://github.com/drmwndr/bemarkdown/issues).
 
 ## Building
 
@@ -48,6 +53,9 @@ Translations are plain text files in `locales/`. See
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).
 
+Includes [md4c](https://github.com/mity/md4c) by Martin Mitáš, under the MIT
+license (see [src/md4c/LICENSE.md](src/md4c/LICENSE.md)).
+
 ---
 
 ## Português (Brasil)
@@ -60,10 +68,11 @@ inspirado nas diretrizes de design do BeOS.
 Em desenvolvimento inicial. Por enquanto o BeMarkDown é um editor de texto puro
 para arquivos Markdown: uma janela por documento, menus Arquivo e Editar com
 atalhos no estilo BeOS, barra de ferramentas e menu Formatar (títulos, negrito,
-itálico, tachado, código, listas, citação, link e linha horizontal), escolha
+itálico, tachado, código, listas, citação, link, linha horizontal e tabela), escolha
 da fonte de exibição (monoespaçada, serifada ou sem serifa), opção de ver a
 formatação enquanto edita (Exibir > Mostrar formatação), com os símbolos do
-Markdown escondidos fora da linha em edição, abertura de arquivos pelo Tracker, salvamento como
+Markdown escondidos fora da linha em edição, tela dividida com o Markdown
+renderizado ao lado (Exibir > Mostrar visualização), abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
 inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
 **Idioma**).

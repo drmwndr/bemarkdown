@@ -30,6 +30,7 @@ public:
 
 private:
 			void				_ApplyLanguage();
+			void				_RegisterMarkdownType();
 			void				_SetLanguage(const char* language);
 			void				_SetEditorFont(int32 font);
 			void				_ToggleFormatting();

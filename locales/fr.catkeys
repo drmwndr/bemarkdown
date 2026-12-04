@@ -1,12 +1,16 @@
-1	French	application/x-vnd.BeMarkDown	1253994824
+1	French	application/x-vnd.BeMarkDown	530297728
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
+Markdown document	App		Document Markdown
 The new language will be used the next time BeMarkDown is started.	App		La nouvelle langue sera utilisée au prochain démarrage de BeMarkDown.
 OK	App		OK
 Untitled	MainWindow		Sans titre
+Column %number%	MainWindow	Header of a new table; %number% is the column number	Colonne %number%
 Save changes to \"%name%\" before closing?	MainWindow		Enregistrer les modifications de « %name% » avant de fermer ?
 Cancel	MainWindow		Annuler
 Don't save	MainWindow		Ne pas enregistrer
 Save	MainWindow		Enregistrer
+Line %line%, column %column%	MainWindow		Ligne %line%, colonne %column%
+%count% characters	MainWindow		%count% caractères
 File	MainWindow		Fichier
 New	MainWindow		Nouveau
 Open…	MainWindow		Ouvrir…
@@ -35,13 +39,22 @@ Numbered list	MainWindow		Liste numérotée
 Quote	MainWindow		Citation
 Link	MainWindow		Lien
 Horizontal rule	MainWindow		Ligne horizontale
+Table…	MainWindow		Tableau…
 View	MainWindow		Affichage
 Show formatting	MainWindow		Afficher la mise en forme
 Hide Markdown symbols	MainWindow		Masquer les symboles Markdown
+Show preview	MainWindow		Afficher l'aperçu
+Keep line breaks in preview	MainWindow		Conserver les retours à la ligne dans l'aperçu
 Font	MainWindow		Police
 Monospaced	MainWindow		Chasse fixe
 Serif	MainWindow		Avec empattement
 Sans serif	MainWindow		Sans empattement
+Table	MainWindow		Tableau
 Could not open the file.	MainWindow		Impossible d'ouvrir le fichier.
 Could not save the file.	MainWindow		Impossible d'enregistrer le fichier.
 OK	MainWindow		OK
+Insert table	TableDialog		Insérer un tableau
+Choose the size	TableDialog		Choisissez la taille
+Columns:	TableDialog		Colonnes :
+Rows:	TableDialog		Lignes :
+Insert	TableDialog		Insérer

@@ -1,0 +1,40 @@
+/*
+ * Copyright 2026, BeMarkDown authors.
+ * Distributed under the terms of the GNU General Public License v3.
+ */
+#ifndef MARKDOWN_RENDERER_H
+#define MARKDOWN_RENDERER_H
+
+
+#include <stdint.h>
+
+#include <string>
+#include <vector>
+
+
+// One stretch of rendered text that shares the same MarkdownSyntax flags,
+// from offset to the start of the next run.
+struct RenderedRun {
+	int32_t		offset;
+	uint32_t	flags;
+};
+
+
+// Markdown rendered as plain text plus style runs, ready to be shown in a
+// styled BTextView: the Markdown symbols are gone, lists get bullets and
+// numbers, quotes get a bar, tables are aligned, and every stretch of text
+// carries the MarkdownSyntax flags (bold, heading level...) that say how
+// to draw it. Parsing is done by md4c (GitHub flavored Markdown).
+struct RenderedMarkdown {
+	std::string					text;
+	std::vector<RenderedRun>	runs;
+};
+
+
+// Standard Markdown joins the lines of a paragraph ("soft breaks"); with
+// keepLineBreaks, every line break of the text is kept, like in a notepad.
+bool render_markdown(const char* text, int32_t length,
+	RenderedMarkdown& result, bool keepLineBreaks = true);
+
+
+#endif	// MARKDOWN_RENDERER_H
