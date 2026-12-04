@@ -21,6 +21,9 @@ public:
 			bool				IsModified() const { return fModified; }
 			void				SetModified(bool modified);
 
+			// The font the whole text is displayed with.
+			void				SetEditorFont(const BFont& font);
+
 			// Applies one of the kMsgFormat* commands from Constants.h to the
 			// current selection. Each command can be undone in one step.
 			void				ApplyFormat(uint32 command);
@@ -50,6 +53,7 @@ private:
 									int32 selectEnd);
 
 			bool				fModified;
+			BFont				fEditorFont;
 			BClipboard			fScratchClipboard;
 };
 

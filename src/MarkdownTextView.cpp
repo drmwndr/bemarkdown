@@ -82,13 +82,14 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	:
 	BTextView(name),
 	fModified(false),
+	fEditorFont(be_fixed_font),
 	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
 	SetStylable(false);
 	SetWordWrap(true);
 	SetDoesUndo(true);
 	SetInsets(8, 8, 8, 8);
-	SetFontAndColor(be_fixed_font);
+	SetFontAndColor(&fEditorFont);
 }
 
 
@@ -96,6 +97,14 @@ void
 MarkdownTextView::SetModified(bool modified)
 {
 	fModified = modified;
+}
+
+
+void
+MarkdownTextView::SetEditorFont(const BFont& font)
+{
+	fEditorFont = font;
+	SetFontAndColor(&fEditorFont);
 }
 
 
@@ -145,6 +154,24 @@ MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 {
 	BTextView::InsertText(text, length, offset, runs);
 	fModified = true;
+
+	// Text typed into an empty document takes BTextView's initial style,
+	// which can still be the system font. Make sure new text always uses
+	// the editor font.
+	if (length > 0) {
+		BFont font;
+		GetFontAndColor(offset, &font);
+		font_family family;
+		font_style style;
+		font_family editorFamily;
+		font_style editorStyle;
+		font.GetFamilyAndStyle(&family, &style);
+		fEditorFont.GetFamilyAndStyle(&editorFamily, &editorStyle);
+		if (strcmp(family, editorFamily) != 0
+			|| strcmp(style, editorStyle) != 0
+			|| font.Size() != fEditorFont.Size())
+			SetFontAndColor(&fEditorFont);
+	}
 }
 
 

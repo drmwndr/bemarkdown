@@ -358,8 +358,7 @@ MainWindow::_UpdateEditorFont()
 {
 	int32 type = static_cast<App*>(be_app)->AppSettings().EditorFont();
 
-	BFont font = editor_font(type);
-	fTextView->SetFontAndColor(&font);
+	fTextView->SetEditorFont(editor_font(type));
 
 	BMenuItem* item = fFontMenu != NULL ? fFontMenu->ItemAt(type) : NULL;
 	if (item != NULL)
