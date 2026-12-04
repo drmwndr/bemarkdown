@@ -1,4 +1,4 @@
-1	Spanish	application/x-vnd.BeMarkDown	158053944
+1	Spanish	application/x-vnd.BeMarkDown	1173224270
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un editor de Markdown para Haiku, inspirado en el diseño de BeOS.
 Authored by: %author%	App		Creado por: %author%
 Made with help from Claude	App		Hecho con ayuda de Claude
@@ -68,3 +68,41 @@ No languages found	MainWindow		No se encontraron lenguajes
 Increase indent	MainWindow		Aumentar sangría
 Decrease indent	MainWindow		Disminuir sangría
 Show outline	MainWindow		Mostrar esquema
+Find and replace	FindWindow		Buscar y reemplazar
+Find:	FindWindow		Buscar:
+Replace with:	FindWindow		Reemplazar con:
+Search as:	FindWindow		Buscar como:
+Plain text	FindWindow		Texto simple
+Wildcards (* and ?)	FindWindow		Comodines (* y ?)
+Regular expression	FindWindow		Expresión regular
+Match case	FindWindow		Coincidir mayúsculas y minúsculas
+Wrap around	FindWindow		Volver al principio al llegar al final
+Search backwards	FindWindow		Buscar hacia atrás
+Find	FindWindow		Buscar
+Replace	FindWindow		Reemplazar
+Replace all	FindWindow		Reemplazar todo
+Find…	MainWindow		Buscar…
+Find next	MainWindow		Buscar siguiente
+Find previous	MainWindow		Buscar anterior
+Find selection	MainWindow		Buscar selección
+Replace…	MainWindow		Reemplazar…
+Not found.	MainWindow		No se encontró.
+Replaced 1 occurrence.	MainWindow		Se reemplazó 1 coincidencia.
+Replaced %count% occurrences.	MainWindow		Se reemplazaron %count% coincidencias.
+The regular expression is not valid.	MainWindow		La expresión regular no es válida.
+The search is too complex.	MainWindow		La búsqueda es demasiado compleja.
+Preferences…	MainWindow		Preferencias…
+Preferences	PreferencesWindow		Preferencias
+Language:	PreferencesWindow		Idioma:
+System language	PreferencesWindow		Idioma del sistema
+When the editor opens	PreferencesWindow		Al abrir el editor
+Show formatting	PreferencesWindow		Mostrar formato
+Hide Markdown symbols	PreferencesWindow		Ocultar símbolos de Markdown
+Show preview	PreferencesWindow		Mostrar vista previa
+Keep line breaks in preview	PreferencesWindow		Mantener saltos de línea en la vista previa
+Font:	PreferencesWindow		Fuente:
+Monospaced	PreferencesWindow		Monoespaciada
+Serif	PreferencesWindow		Con serifa
+Sans serif	PreferencesWindow		Sin serifa
+These are also in the View menu.	PreferencesWindow		Estas opciones también están en el menú Ver.
+Show outline	PreferencesWindow		Mostrar esquema

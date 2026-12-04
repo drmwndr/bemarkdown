@@ -49,6 +49,11 @@ public:
 			void				SetHideMarkers(bool hide)
 									{ fHideMarkers = hide; }
 
+			// Outline of the headings on the left of the editor.
+			bool				ShowOutline() const { return fShowOutline; }
+			void				SetShowOutline(bool show)
+									{ fShowOutline = show; }
+
 private:
 			BString				fLanguage;
 			int32				fEditorFont;
@@ -56,6 +61,7 @@ private:
 			bool				fHideMarkers;
 			bool				fShowPreview;
 			bool				fKeepLineBreaks;
+			bool				fShowOutline;
 };
 
 

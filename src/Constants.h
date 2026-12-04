@@ -42,6 +42,7 @@ enum {
 	kMsgToggleOutline	= 'tgol',
 	kMsgUpdateOutline	= 'upol',
 	kMsgOutlineSelected	= 'olsl',
+	kMsgShowPreferences	= 'pref',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.
 	kMsgFormatBold			= 'fbld',
@@ -70,6 +71,23 @@ enum EditorFontType {
 	kEditorFontMonospaced	= 0,
 	kEditorFontSerif		= 1,
 	kEditorFontSansSerif	= 2
+};
+
+
+// Languages offered in the Language menu and in the Preferences window.
+// Each language is shown in its own name, so people can find theirs even
+// when the interface is in another one.
+// To add a language: add a line here and a locales/<code>.catkeys file.
+struct LanguageEntry {
+	const char*	code;
+	const char*	name;
+};
+
+static const LanguageEntry kLanguages[] = {
+	{ "en",		"English" },
+	{ "es",		"Español" },
+	{ "fr",		"Français" },
+	{ "pt_BR",	"Português (Brasil)" },
 };
 
 

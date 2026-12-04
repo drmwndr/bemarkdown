@@ -1,4 +1,4 @@
-1	French	application/x-vnd.BeMarkDown	158053944
+1	French	application/x-vnd.BeMarkDown	1173224270
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un éditeur Markdown pour Haiku, inspiré du design de BeOS.
 Authored by: %author%	App		Créé par : %author%
 Made with help from Claude	App		Réalisé avec l'aide de Claude
@@ -68,3 +68,41 @@ No languages found	MainWindow		Aucun langage trouvé
 Increase indent	MainWindow		Augmenter le retrait
 Decrease indent	MainWindow		Diminuer le retrait
 Show outline	MainWindow		Afficher le plan
+Find and replace	FindWindow		Rechercher et remplacer
+Find:	FindWindow		Rechercher :
+Replace with:	FindWindow		Remplacer par :
+Search as:	FindWindow		Type de recherche :
+Plain text	FindWindow		Texte simple
+Wildcards (* and ?)	FindWindow		Jokers (* et ?)
+Regular expression	FindWindow		Expression régulière
+Match case	FindWindow		Respecter la casse
+Wrap around	FindWindow		Reprendre au début à la fin
+Search backwards	FindWindow		Rechercher vers l'arrière
+Find	FindWindow		Rechercher
+Replace	FindWindow		Remplacer
+Replace all	FindWindow		Tout remplacer
+Find…	MainWindow		Rechercher…
+Find next	MainWindow		Rechercher le suivant
+Find previous	MainWindow		Rechercher le précédent
+Find selection	MainWindow		Rechercher la sélection
+Replace…	MainWindow		Remplacer…
+Not found.	MainWindow		Introuvable.
+Replaced 1 occurrence.	MainWindow		1 occurrence remplacée.
+Replaced %count% occurrences.	MainWindow		%count% occurrences remplacées.
+The regular expression is not valid.	MainWindow		L'expression régulière n'est pas valide.
+The search is too complex.	MainWindow		La recherche est trop complexe.
+Preferences…	MainWindow		Préférences…
+Preferences	PreferencesWindow		Préférences
+Language:	PreferencesWindow		Langue :
+System language	PreferencesWindow		Langue du système
+When the editor opens	PreferencesWindow		À l'ouverture de l'éditeur
+Show formatting	PreferencesWindow		Afficher la mise en forme
+Hide Markdown symbols	PreferencesWindow		Masquer les symboles Markdown
+Show preview	PreferencesWindow		Afficher l'aperçu
+Keep line breaks in preview	PreferencesWindow		Conserver les retours à la ligne dans l'aperçu
+Font:	PreferencesWindow		Police :
+Monospaced	PreferencesWindow		Chasse fixe
+Serif	PreferencesWindow		Avec empattement
+Sans serif	PreferencesWindow		Sans empattement
+These are also in the View menu.	PreferencesWindow		Ces options sont aussi dans le menu Affichage.
+Show outline	PreferencesWindow		Afficher le plan

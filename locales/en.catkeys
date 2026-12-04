@@ -1,4 +1,4 @@
-1	English	application/x-vnd.BeMarkDown	158053944
+1	English	application/x-vnd.BeMarkDown	1173224270
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		A Markdown editor for Haiku, inspired by the design of BeOS.
 Authored by: %author%	App		Authored by: %author%
 Made with help from Claude	App		Made with help from Claude
@@ -68,3 +68,41 @@ No languages found	MainWindow		No languages found
 Increase indent	MainWindow		Increase indent
 Decrease indent	MainWindow		Decrease indent
 Show outline	MainWindow		Show outline
+Find and replace	FindWindow		Find and replace
+Find:	FindWindow		Find:
+Replace with:	FindWindow		Replace with:
+Search as:	FindWindow		Search as:
+Plain text	FindWindow		Plain text
+Wildcards (* and ?)	FindWindow		Wildcards (* and ?)
+Regular expression	FindWindow		Regular expression
+Match case	FindWindow		Match case
+Wrap around	FindWindow		Wrap around
+Search backwards	FindWindow		Search backwards
+Find	FindWindow		Find
+Replace	FindWindow		Replace
+Replace all	FindWindow		Replace all
+Find…	MainWindow		Find…
+Find next	MainWindow		Find next
+Find previous	MainWindow		Find previous
+Find selection	MainWindow		Find selection
+Replace…	MainWindow		Replace…
+Not found.	MainWindow		Not found.
+Replaced 1 occurrence.	MainWindow		Replaced 1 occurrence.
+Replaced %count% occurrences.	MainWindow		Replaced %count% occurrences.
+The regular expression is not valid.	MainWindow		The regular expression is not valid.
+The search is too complex.	MainWindow		The search is too complex.
+Preferences…	MainWindow		Preferences…
+Preferences	PreferencesWindow		Preferences
+Language:	PreferencesWindow		Language:
+System language	PreferencesWindow		System language
+When the editor opens	PreferencesWindow		When the editor opens
+Show formatting	PreferencesWindow		Show formatting
+Hide Markdown symbols	PreferencesWindow		Hide Markdown symbols
+Show preview	PreferencesWindow		Show preview
+Keep line breaks in preview	PreferencesWindow		Keep line breaks in preview
+Font:	PreferencesWindow		Font:
+Monospaced	PreferencesWindow		Monospaced
+Serif	PreferencesWindow		Serif
+Sans serif	PreferencesWindow		Sans serif
+These are also in the View menu.	PreferencesWindow		These are also in the View menu.
+Show outline	PreferencesWindow		Show outline
