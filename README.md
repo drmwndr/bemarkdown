@@ -7,16 +7,19 @@ design guidelines of BeOS.
 
 ## Status
 
-Early development. Version 0.1 is a plain text editor for Markdown files:
+Early development. BeMarkDown is currently a plain text editor for Markdown files:
 
 - one window per document, with File and Edit menus and BeOS-style shortcuts
 - opens files from Tracker, the command line or the Open panel
 - saves files as `text/markdown`
 - warns before closing a window with unsaved changes
+- formatting toolbar and Format menu: headings, bold, italic, strikethrough,
+  code, bulleted and numbered lists, quotes, links and horizontal rules
+  (each one toggles on and off and can be undone)
 - interface in English, Spanish, French and Brazilian Portuguese; follows the
   system language by default, or the one chosen in the **Language** menu
 
-Planned next: a formatting toolbar, formatting while you edit, and a split view
+Planned next: formatting while you edit, and a split view
 with the rendered Markdown. See the [issues](https://github.com/drmwndr/bemarkdown/issues).
 
 ## Building
@@ -50,9 +53,10 @@ inspirado nas diretrizes de design do BeOS.
 
 ### Situação
 
-Em desenvolvimento inicial. A versão 0.1 é um editor de texto puro para
-arquivos Markdown: uma janela por documento, menus Arquivo e Editar com atalhos
-no estilo BeOS, abertura de arquivos pelo Tracker, salvamento como
+Em desenvolvimento inicial. Por enquanto o BeMarkDown é um editor de texto puro
+para arquivos Markdown: uma janela por documento, menus Arquivo e Editar com
+atalhos no estilo BeOS, barra de ferramentas e menu Formatar (títulos, negrito,
+itálico, tachado, código, listas, citação, link e linha horizontal), abertura de arquivos pelo Tracker, salvamento como
 `text/markdown`, aviso de alterações não salvas e interface em português,
 inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
 **Idioma**).

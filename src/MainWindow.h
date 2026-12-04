@@ -10,7 +10,11 @@
 #include <Window.h>
 
 
+class BButton;
 class BFilePanel;
+class BFont;
+class BGroupLayout;
+class BMenu;
 class BMenuBar;
 class MarkdownTextView;
 
@@ -26,6 +30,12 @@ public:
 
 private:
 			BMenuBar*			_BuildMenuBar();
+			BMenu*				_BuildFormatMenu();
+			BView*				_BuildToolBar();
+			void				_AddToolButton(BGroupLayout* layout,
+									const char* label, uint32 command,
+									const char* toolTip,
+									const BFont* font = NULL);
 			status_t			_Load(const entry_ref& ref);
 			status_t			_Save();
 			void				_SaveAs();

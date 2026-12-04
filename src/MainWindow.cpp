@@ -8,10 +8,15 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Button.h>
 #include <Catalog.h>
+#include <ControlLook.h>
 #include <Directory.h>
 #include <File.h>
 #include <FilePanel.h>
+#include <Font.h>
+#include <GroupLayout.h>
+#include <GroupView.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
 #include <MenuBar.h>
@@ -19,8 +24,12 @@
 #include <NodeInfo.h>
 #include <Roster.h>
 #include <ScrollView.h>
+#include <SeparatorView.h>
+#include <SpaceLayoutItem.h>
 #include <String.h>
 
+#include <algorithm>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,6 +72,8 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(_BuildMenuBar())
+		.Add(_BuildToolBar())
+		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(scrollView);
 
 	if (ref != NULL)
@@ -109,6 +120,22 @@ MainWindow::MessageReceived(BMessage* message)
 				PostMessage(B_QUIT_REQUESTED);
 			break;
 		}
+
+		case kMsgFormatBold:
+		case kMsgFormatItalic:
+		case kMsgFormatStrikethrough:
+		case kMsgFormatCode:
+		case kMsgFormatHeading1:
+		case kMsgFormatHeading2:
+		case kMsgFormatHeading3:
+		case kMsgFormatBulletList:
+		case kMsgFormatNumberedList:
+		case kMsgFormatQuote:
+		case kMsgFormatLink:
+		case kMsgFormatRule:
+			fTextView->ApplyFormat(message->what);
+			fTextView->MakeFocus(true);
+			break;
 
 		case B_CANCEL:
 			// The save panel was closed without saving.
@@ -218,6 +245,8 @@ MainWindow::_BuildMenuBar()
 	menu->SetTargetForItems(fTextView);
 	menuBar->AddItem(menu);
 
+	menuBar->AddItem(_BuildFormatMenu());
+
 	// Language
 	menu = new BMenu(B_TRANSLATE("Language"));
 	menu->SetRadioMode(true);
@@ -244,6 +273,115 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	return menuBar;
+}
+
+
+BMenu*
+MainWindow::_BuildFormatMenu()
+{
+	// Shortcuts use the Command key (Alt by default on Haiku).
+	BMenu* menu = new BMenu(B_TRANSLATE("Format"));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Bold"),
+		new BMessage(kMsgFormatBold), 'B'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Italic"),
+		new BMessage(kMsgFormatItalic), 'I'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
+		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
+		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 1"),
+		new BMessage(kMsgFormatHeading1), '1'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 2"),
+		new BMessage(kMsgFormatHeading2), '2'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Heading 3"),
+		new BMessage(kMsgFormatHeading3), '3'));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Bulleted list"),
+		new BMessage(kMsgFormatBulletList), 'L', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Numbered list"),
+		new BMessage(kMsgFormatNumberedList), 'N', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
+		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
+		new BMessage(kMsgFormatLink), 'K'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
+		new BMessage(kMsgFormatRule)));
+	return menu;
+}
+
+
+// The toolbar uses short text labels drawn with the style they apply, in
+// the spirit of the BeOS editors. Each button has a tooltip.
+BView*
+MainWindow::_BuildToolBar()
+{
+	BGroupView* toolBar = new BGroupView("toolbar", B_HORIZONTAL, 0);
+	BGroupLayout* layout = toolBar->GroupLayout();
+	layout->SetInsets(B_USE_HALF_ITEM_INSETS, 2, B_USE_HALF_ITEM_INSETS, 2);
+
+	_AddToolButton(layout, "H1", kMsgFormatHeading1,
+		B_TRANSLATE("Heading 1"), be_bold_font);
+	_AddToolButton(layout, "H2", kMsgFormatHeading2,
+		B_TRANSLATE("Heading 2"), be_bold_font);
+	_AddToolButton(layout, "H3", kMsgFormatHeading3,
+		B_TRANSLATE("Heading 3"), be_bold_font);
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	BFont italic(be_plain_font);
+	italic.SetFace(B_ITALIC_FACE);
+	BFont strikeout(be_plain_font);
+	strikeout.SetFace(B_STRIKEOUT_FACE);
+
+	_AddToolButton(layout, "B", kMsgFormatBold, B_TRANSLATE("Bold"),
+		be_bold_font);
+	_AddToolButton(layout, "I", kMsgFormatItalic, B_TRANSLATE("Italic"),
+		&italic);
+	_AddToolButton(layout, "S", kMsgFormatStrikethrough,
+		B_TRANSLATE("Strikethrough"), &strikeout);
+	_AddToolButton(layout, "</>", kMsgFormatCode, B_TRANSLATE("Code"),
+		be_fixed_font);
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "•", kMsgFormatBulletList,
+		B_TRANSLATE("Bulleted list"));
+	_AddToolButton(layout, "1.", kMsgFormatNumberedList,
+		B_TRANSLATE("Numbered list"));
+	_AddToolButton(layout, "“", kMsgFormatQuote, B_TRANSLATE("Quote"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, B_TRANSLATE("Link"), kMsgFormatLink,
+		B_TRANSLATE("Link"));
+	_AddToolButton(layout, "—", kMsgFormatRule,
+		B_TRANSLATE("Horizontal rule"));
+
+	layout->AddItem(BSpaceLayoutItem::CreateGlue());
+	return toolBar;
+}
+
+
+void
+MainWindow::_AddToolButton(BGroupLayout* layout, const char* label,
+	uint32 command, const char* toolTip, const BFont* font)
+{
+	BButton* button = new BButton(label, new BMessage(command));
+	button->SetFlat(true);
+	button->SetFlags(button->Flags() & ~B_NAVIGABLE);
+	button->SetToolTip(toolTip);
+
+	BFont buttonFont(font != NULL ? font : be_plain_font);
+	button->SetFont(&buttonFont);
+
+	// BButton is wide by default; toolbar buttons fit their label.
+	font_height height;
+	buttonFont.GetHeight(&height);
+	float minWidth = ceilf((height.ascent + height.descent) * 1.8f);
+	float width = ceilf(buttonFont.StringWidth(label))
+		+ 2 * be_control_look->DefaultLabelSpacing();
+	button->SetExplicitSize(BSize(std::max(width, minWidth), B_SIZE_UNSET));
+
+	layout->AddView(button);
 }
 
 

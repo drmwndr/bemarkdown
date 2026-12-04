@@ -6,11 +6,83 @@
 
 #include "MarkdownTextView.h"
 
+#include <ctype.h>
+#include <string.h>
+
+#include <StringList.h>
+
+#include "Constants.h"
+
+
+// Splits a line into its indentation, Markdown prefix of the given kind
+// ("- ", "1. ", "> ", "## ") and the remaining text.
+enum PrefixKind {
+	kPrefixBullet,
+	kPrefixNumber,
+	kPrefixQuote,
+	kPrefixHeading
+};
+
+
+static int32
+indent_length(const BString& line)
+{
+	int32 i = 0;
+	while (i < line.Length() && (line[i] == ' ' || line[i] == '\t'))
+		i++;
+	return i;
+}
+
+
+// Returns the length of the prefix of the given kind at the start of text,
+// or 0 if there is none. For headings, level receives the number of '#'.
+static int32
+prefix_length(const char* text, PrefixKind kind, int* level = NULL)
+{
+	switch (kind) {
+		case kPrefixBullet:
+			if ((text[0] == '-' || text[0] == '*' || text[0] == '+')
+				&& text[1] == ' ')
+				return 2;
+			return 0;
+
+		case kPrefixNumber:
+		{
+			int32 i = 0;
+			while (isdigit((unsigned char)text[i]))
+				i++;
+			if (i > 0 && (text[i] == '.' || text[i] == ')')
+				&& text[i + 1] == ' ')
+				return i + 2;
+			return 0;
+		}
+
+		case kPrefixQuote:
+			if (text[0] != '>')
+				return 0;
+			return text[1] == ' ' ? 2 : 1;
+
+		case kPrefixHeading:
+		{
+			int32 i = 0;
+			while (text[i] == '#' && i < 6)
+				i++;
+			if (i == 0 || (text[i] != ' ' && text[i] != '\0'))
+				return 0;
+			if (level != NULL)
+				*level = i;
+			return text[i] == ' ' ? i + 1 : i;
+		}
+	}
+	return 0;
+}
+
 
 MarkdownTextView::MarkdownTextView(const char* name)
 	:
 	BTextView(name),
-	fModified(false)
+	fModified(false),
+	fScratchClipboard("x-vnd.BeMarkDown-format", true)
 {
 	SetStylable(false);
 	SetWordWrap(true);
@@ -28,6 +100,46 @@ MarkdownTextView::SetModified(bool modified)
 
 
 void
+MarkdownTextView::ApplyFormat(uint32 command)
+{
+	switch (command) {
+		case kMsgFormatBold:
+			_ToggleInline("**");
+			break;
+		case kMsgFormatItalic:
+			_ToggleInline("_");
+			break;
+		case kMsgFormatStrikethrough:
+			_ToggleInline("~~");
+			break;
+		case kMsgFormatCode:
+			_ToggleCode();
+			break;
+		case kMsgFormatHeading1:
+			_ToggleHeading(1);
+			break;
+		case kMsgFormatHeading2:
+			_ToggleHeading(2);
+			break;
+		case kMsgFormatHeading3:
+			_ToggleHeading(3);
+			break;
+		case kMsgFormatBulletList:
+		case kMsgFormatNumberedList:
+		case kMsgFormatQuote:
+			_ToggleLinePrefix(command);
+			break;
+		case kMsgFormatLink:
+			_InsertLink();
+			break;
+		case kMsgFormatRule:
+			_InsertRule();
+			break;
+	}
+}
+
+
+void
 MarkdownTextView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
@@ -41,4 +153,313 @@ MarkdownTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	BTextView::DeleteText(fromOffset, toOffset);
 	fModified = true;
+}
+
+
+// #pragma mark - Inline styles
+
+
+// Wraps the selection in marker, or removes the marker when the selection
+// is already wrapped in it. With no selection, inserts a pair of markers and
+// puts the cursor between them.
+void
+MarkdownTextView::_ToggleInline(const char* marker)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+
+	const char* text = Text();
+	int32 textLength = TextLength();
+	int32 length = strlen(marker);
+
+	// "**word**" with only "word" selected
+	if (start >= length && end + length <= textLength
+		&& strncmp(text + start - length, marker, length) == 0
+		&& strncmp(text + end, marker, length) == 0) {
+		BString inner = _TextRange(start, end);
+		_Replace(start - length, end + length, inner, 0, inner.Length());
+		return;
+	}
+
+	BString selection = _TextRange(start, end);
+
+	// "**word**" selected including the markers
+	if (selection.Length() >= 2 * length && selection.StartsWith(marker)
+		&& selection.EndsWith(marker)) {
+		BString inner;
+		selection.CopyInto(inner, length, selection.Length() - 2 * length);
+		_Replace(start, end, inner, 0, inner.Length());
+		return;
+	}
+
+	BString result;
+	result << marker << selection << marker;
+	_Replace(start, end, result, length, length + selection.Length());
+}
+
+
+// Inline code for a selection inside one line, a fenced code block when the
+// selection spans several lines.
+void
+MarkdownTextView::_ToggleCode()
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+
+	BString selection = _TextRange(start, end);
+	if (selection.FindFirst('\n') < 0) {
+		_ToggleInline("`");
+		return;
+	}
+
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+	BString block = _TextRange(lineStart, lineEnd);
+
+	BString result;
+	if (block.StartsWith("```\n") && block.EndsWith("\n```")
+		&& block.Length() >= 8) {
+		block.CopyInto(result, 4, block.Length() - 8);
+	} else
+		result << "```\n" << block << "\n```";
+
+	_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
+// #pragma mark - Line styles
+
+
+void
+MarkdownTextView::_ToggleHeading(int level)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+
+	BString prefix;
+	prefix.Append('#', level).Append(" ");
+
+	// On an empty line, just start the heading.
+	if (lineStart == lineEnd) {
+		_Replace(lineStart, lineEnd, prefix, prefix.Length(), prefix.Length());
+		return;
+	}
+
+	BStringList lines;
+	_TextRange(lineStart, lineEnd).Split("\n", false, lines);
+
+	// Remove the heading when every line already has this level.
+	bool allSameLevel = true;
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		if (line.IsEmpty())
+			continue;
+		int lineLevel = 0;
+		prefix_length(line.String(), kPrefixHeading, &lineLevel);
+		if (lineLevel != level) {
+			allSameLevel = false;
+			break;
+		}
+	}
+
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		if (line.IsEmpty())
+			continue;
+		line.Remove(0, prefix_length(line.String(), kPrefixHeading));
+		if (!allSameLevel)
+			line.Prepend(prefix);
+		lines.Replace(i, line);
+	}
+
+	BString result = lines.Join("\n");
+	if (start == end)
+		_Replace(lineStart, lineEnd, result, result.Length(), result.Length());
+	else
+		_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
+// Bulleted list, numbered list or quote, applied to every selected line.
+void
+MarkdownTextView::_ToggleLinePrefix(uint32 command)
+{
+	PrefixKind kind = command == kMsgFormatBulletList ? kPrefixBullet
+		: command == kMsgFormatNumberedList ? kPrefixNumber : kPrefixQuote;
+
+	int32 start, end;
+	GetSelection(&start, &end);
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+
+	// On an empty line, just start the list or quote.
+	if (lineStart == lineEnd) {
+		BString prefix = kind == kPrefixBullet ? "- "
+			: kind == kPrefixNumber ? "1. " : "> ";
+		_Replace(lineStart, lineEnd, prefix, prefix.Length(), prefix.Length());
+		return;
+	}
+
+	BStringList lines;
+	_TextRange(lineStart, lineEnd).Split("\n", false, lines);
+
+	// Remove the prefix when every line already has it.
+	bool allHavePrefix = true;
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		if (line.IsEmpty())
+			continue;
+		if (prefix_length(line.String() + indent_length(line), kind) == 0) {
+			allHavePrefix = false;
+			break;
+		}
+	}
+
+	int32 number = 1;
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		if (line.IsEmpty())
+			continue;
+
+		int32 indent = indent_length(line);
+		if (kind == kPrefixQuote) {
+			indent = 0;
+				// quotes always start at the beginning of the line
+		}
+		const char* rest = line.String() + indent;
+
+		// A list item changes type instead of getting a second prefix.
+		int32 remove = prefix_length(rest, kind);
+		if (remove == 0 && kind != kPrefixQuote) {
+			remove = prefix_length(rest, kind == kPrefixBullet
+				? kPrefixNumber : kPrefixBullet);
+		}
+		line.Remove(indent, remove);
+
+		if (!allHavePrefix) {
+			BString prefix;
+			if (kind == kPrefixBullet)
+				prefix = "- ";
+			else if (kind == kPrefixNumber)
+				prefix.SetToFormat("%" B_PRId32 ". ", number++);
+			else
+				prefix = "> ";
+			line.Insert(prefix, indent);
+		}
+		lines.Replace(i, line);
+	}
+
+	BString result = lines.Join("\n");
+	if (start == end)
+		_Replace(lineStart, lineEnd, result, result.Length(), result.Length());
+	else
+		_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
+// #pragma mark - Insertions
+
+
+void
+MarkdownTextView::_InsertLink()
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	BString selection = _TextRange(start, end);
+
+	BString result;
+	if (selection.IsEmpty()) {
+		// [|](https://)
+		result = "[](https://)";
+		_Replace(start, end, result, 1, 1);
+	} else if (selection.StartsWith("http://")
+		|| selection.StartsWith("https://")) {
+		// The selection is the address: [|](address)
+		result << "[](" << selection << ")";
+		_Replace(start, end, result, 1, 1);
+	} else {
+		// The selection is the text: [text](https://), address selected
+		result << "[" << selection << "](https://)";
+		int32 urlStart = selection.Length() + 3;
+		_Replace(start, end, result, urlStart, urlStart + 8);
+	}
+}
+
+
+void
+MarkdownTextView::_InsertRule()
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	const char* text = Text();
+
+	// "---" right under a line of text would turn that line into a heading,
+	// so the rule always gets an empty line before it.
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n\n";
+	else if (start > 1 && text[start - 2] != '\n')
+		result << "\n";
+	result << "---\n";
+
+	_Replace(start, end, result, result.Length(), result.Length());
+}
+
+
+// #pragma mark - Helpers
+
+
+// Expands [start, end) to whole lines, without the final line break.
+void
+MarkdownTextView::_GetLineRange(int32 start, int32 end, int32& lineStart,
+	int32& lineEnd) const
+{
+	const char* text = Text();
+	int32 textLength = TextLength();
+
+	lineStart = start;
+	while (lineStart > 0 && text[lineStart - 1] != '\n')
+		lineStart--;
+
+	lineEnd = end;
+	if (end > start && text[end - 1] == '\n')
+		lineEnd = end - 1;
+	while (lineEnd < textLength && text[lineEnd] != '\n')
+		lineEnd++;
+}
+
+
+BString
+MarkdownTextView::_TextRange(int32 start, int32 end) const
+{
+	return BString(Text() + start, end - start);
+}
+
+
+// Replaces [start, end) with text as one undoable step, then selects
+// [start + selectStart, start + selectEnd).
+// BTextView only records pastes, cuts and typing for undo, so the new text is
+// pasted from a private clipboard that does not touch the system clipboard.
+void
+MarkdownTextView::_Replace(int32 start, int32 end, const BString& text,
+	int32 selectStart, int32 selectEnd)
+{
+	Select(start, end);
+
+	if (text.IsEmpty()) {
+		if (start != end)
+			Clear();
+	} else if (fScratchClipboard.Lock()) {
+		fScratchClipboard.Clear();
+		fScratchClipboard.Data()->AddData("text/plain", B_MIME_TYPE,
+			text.String(), text.Length());
+		fScratchClipboard.Commit();
+		fScratchClipboard.Unlock();
+		Paste(&fScratchClipboard);
+	}
+
+	Select(start + selectStart, start + selectEnd);
+	ScrollToSelection();
 }

@@ -21,7 +21,21 @@ enum {
 	kMsgSave			= 'save',
 	kMsgSaveAs			= 'svas',
 	kMsgWindowClosed	= 'wncl',
-	kMsgSetLanguage		= 'stlg'
+	kMsgSetLanguage		= 'stlg',
+
+	// Markdown formatting, sent by the Format menu and the toolbar.
+	kMsgFormatBold			= 'fbld',
+	kMsgFormatItalic		= 'fitl',
+	kMsgFormatStrikethrough	= 'fstk',
+	kMsgFormatCode			= 'fcod',
+	kMsgFormatHeading1		= 'fhd1',
+	kMsgFormatHeading2		= 'fhd2',
+	kMsgFormatHeading3		= 'fhd3',
+	kMsgFormatBulletList	= 'fbul',
+	kMsgFormatNumberedList	= 'fnum',
+	kMsgFormatQuote			= 'fquo',
+	kMsgFormatLink			= 'flnk',
+	kMsgFormatRule			= 'frul'
 };
 
 
