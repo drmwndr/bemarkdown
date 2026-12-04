@@ -7,7 +7,7 @@ design guidelines of BeOS.
 
 ## Status
 
-Early development. BeMarkDown is currently a plain text editor for Markdown files:
+Version 1.0. See the [release notes](docs/RELEASE-NOTES.md). BeMarkDown has:
 
 - one window per document, with File and Edit menus and BeOS-style shortcuts
 - opens files from Tracker, the command line or the Open panel
@@ -43,7 +43,7 @@ Early development. BeMarkDown is currently a plain text editor for Markdown file
   **File > Preferences…**. The Japanese translation is preliminary and
   welcomes review by native speakers ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37))
 
-This completes the planned MVP. Next: see the [issues](https://github.com/drmwndr/bemarkdown/issues).
+Next: see the [issues](https://github.com/drmwndr/bemarkdown/issues).
 
 ## Building
 
@@ -57,6 +57,13 @@ Then, in the project folder:
     objects.*/BeMarkDown
 
 `make` builds the application and embeds the translations in it.
+
+To make the installable package (`bemarkdown-<version>-<arch>.hpkg`):
+
+    sh packaging/build-package.sh
+
+It builds the application from scratch and writes the package to the project
+folder. Install it by double-clicking it, or with `pkgman install`.
 
 ## Translating
 
@@ -84,8 +91,8 @@ inspirado nas diretrizes de design do BeOS.
 
 ### Situação
 
-Em desenvolvimento inicial. Por enquanto o BeMarkDown é um editor de texto puro
-para arquivos Markdown: uma janela por documento, menus Arquivo e Editar com
+Versão 1.0. Veja as [notas da versão](docs/RELEASE-NOTES.md#português-brasil).
+O BeMarkDown tem uma janela por documento, menus Arquivo e Editar com
 atalhos no estilo BeOS, barra de ferramentas e menu Formatar (títulos, negrito,
 itálico, tachado, código, listas, citação, link, linha horizontal e tabela), escolha
 da fonte de exibição (monoespaçada, serifada ou sem serifa), opção de ver a
@@ -112,6 +119,13 @@ Depois, na pasta do projeto:
 
     make
     objects.*/BeMarkDown
+
+Para gerar o pacote de instalação (`bemarkdown-<versão>-<arquitetura>.hpkg`):
+
+    sh packaging/build-package.sh
+
+O script compila o aplicativo do zero e grava o pacote na pasta do projeto.
+Para instalar, dê um clique duplo no pacote ou use `pkgman install`.
 
 ### Como adicionar uma linguagem
 

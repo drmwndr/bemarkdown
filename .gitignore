@@ -70,4 +70,6 @@ Testing/
 
 # Haiku build output
 objects.*/
+package-build/
+*.hpkg
 __pycache__/
