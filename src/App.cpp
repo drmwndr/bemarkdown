@@ -91,6 +91,10 @@ App::MessageReceived(BMessage* message)
 				PostMessage(B_QUIT_REQUESTED);
 			break;
 
+		case kMsgSetEditorFont:
+			_SetEditorFont(message->GetInt32("font", kEditorFontMonospaced));
+			break;
+
 		case kMsgSetLanguage:
 		{
 			const char* language = message->GetString("language", "");
@@ -151,6 +155,21 @@ App::_SetLanguage(const char* language)
 		B_TRANSLATE("OK"));
 	alert->SetShortcut(0, B_ESCAPE);
 	alert->Go(NULL);
+}
+
+
+// The editor font is shared by all windows: save it and tell every open
+// document window to switch.
+void
+App::_SetEditorFont(int32 font)
+{
+	fSettings.SetEditorFont(font);
+	fSettings.Save();
+
+	for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
+		if (dynamic_cast<MainWindow*>(window) != NULL)
+			window->PostMessage(kMsgEditorFontChanged);
+	}
 }
 
 

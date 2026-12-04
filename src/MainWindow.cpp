@@ -35,6 +35,7 @@
 
 #include "App.h"
 #include "Constants.h"
+#include "EditorFont.h"
 #include "MarkdownTextView.h"
 
 
@@ -62,6 +63,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	:
 	BWindow(frame, B_TRANSLATE("Untitled"), B_DOCUMENT_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
+	fFontMenu(NULL),
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false)
@@ -75,6 +77,8 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(_BuildToolBar())
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(scrollView);
+
+	_UpdateEditorFont();
 
 	if (ref != NULL)
 		_Load(*ref);
@@ -135,6 +139,10 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatRule:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
+			break;
+
+		case kMsgEditorFontChanged:
+			_UpdateEditorFont();
 			break;
 
 		case B_CANCEL:
@@ -246,6 +254,7 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menuBar->AddItem(_BuildFormatMenu());
+	menuBar->AddItem(_BuildViewMenu());
 
 	// Language
 	menu = new BMenu(B_TRANSLATE("Language"));
@@ -309,6 +318,52 @@ MainWindow::_BuildFormatMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Horizontal rule"),
 		new BMessage(kMsgFormatRule)));
 	return menu;
+}
+
+
+BMenu*
+MainWindow::_BuildViewMenu()
+{
+	BMenu* menu = new BMenu(B_TRANSLATE("View"));
+
+	// The font only changes how the text is displayed, never the file.
+	fFontMenu = new BMenu(B_TRANSLATE("Font"));
+	fFontMenu->SetRadioMode(true);
+
+	const char* labels[] = {
+		B_TRANSLATE("Monospaced"),
+		B_TRANSLATE("Serif"),
+		B_TRANSLATE("Sans serif")
+	};
+	const int32 fonts[] = {
+		kEditorFontMonospaced,
+		kEditorFontSerif,
+		kEditorFontSansSerif
+	};
+	for (int32 i = 0; i < 3; i++) {
+		BMessage* message = new BMessage(kMsgSetEditorFont);
+		message->AddInt32("font", fonts[i]);
+		BMenuItem* item = new BMenuItem(labels[i], message);
+		item->SetTarget(be_app);
+		fFontMenu->AddItem(item);
+	}
+
+	menu->AddItem(fFontMenu);
+	return menu;
+}
+
+
+void
+MainWindow::_UpdateEditorFont()
+{
+	int32 type = static_cast<App*>(be_app)->AppSettings().EditorFont();
+
+	BFont font = editor_font(type);
+	fTextView->SetFontAndColor(&font);
+
+	BMenuItem* item = fFontMenu != NULL ? fFontMenu->ItemAt(type) : NULL;
+	if (item != NULL)
+		item->SetMarked(true);
 }
 
 

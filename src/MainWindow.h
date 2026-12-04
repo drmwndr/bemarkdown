@@ -31,6 +31,8 @@ public:
 private:
 			BMenuBar*			_BuildMenuBar();
 			BMenu*				_BuildFormatMenu();
+			BMenu*				_BuildViewMenu();
+			void				_UpdateEditorFont();
 			BView*				_BuildToolBar();
 			void				_AddToolButton(BGroupLayout* layout,
 									const char* label, uint32 command,
@@ -43,6 +45,7 @@ private:
 			void				_ShowError(const char* text, status_t error);
 
 			MarkdownTextView*	fTextView;
+			BMenu*				fFontMenu;
 			BFilePanel*			fSavePanel;
 			entry_ref			fRef;
 			bool				fHasRef;

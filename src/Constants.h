@@ -22,6 +22,8 @@ enum {
 	kMsgSaveAs			= 'svas',
 	kMsgWindowClosed	= 'wncl',
 	kMsgSetLanguage		= 'stlg',
+	kMsgSetEditorFont	= 'stfn',
+	kMsgEditorFontChanged = 'fnch',
 
 	// Markdown formatting, sent by the Format menu and the toolbar.
 	kMsgFormatBold			= 'fbld',
@@ -36,6 +38,14 @@ enum {
 	kMsgFormatQuote			= 'fquo',
 	kMsgFormatLink			= 'flnk',
 	kMsgFormatRule			= 'frul'
+};
+
+
+// Fonts the editor can be displayed with (View menu).
+enum EditorFontType {
+	kEditorFontMonospaced	= 0,
+	kEditorFontSerif		= 1,
+	kEditorFontSansSerif	= 2
 };
 
 

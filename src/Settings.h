@@ -22,8 +22,13 @@ public:
 			const BString&		Language() const { return fLanguage; }
 			void				SetLanguage(const char* language);
 
+			// One of the EditorFontType values from Constants.h.
+			int32				EditorFont() const { return fEditorFont; }
+			void				SetEditorFont(int32 font);
+
 private:
 			BString				fLanguage;
+			int32				fEditorFont;
 };
 
 

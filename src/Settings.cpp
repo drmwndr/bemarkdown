@@ -11,6 +11,8 @@
 #include <Message.h>
 #include <Path.h>
 
+#include "Constants.h"
+
 
 static const char* const kSettingsFileName = "BeMarkDown_settings";
 
@@ -26,6 +28,8 @@ settings_path(BPath& path)
 
 
 Settings::Settings()
+	:
+	fEditorFont(kEditorFontMonospaced)
 {
 }
 
@@ -49,6 +53,7 @@ Settings::Load()
 		return status;
 
 	fLanguage = archive.GetString("language", "");
+	SetEditorFont(archive.GetInt32("editor font", kEditorFontMonospaced));
 	return B_OK;
 }
 
@@ -63,6 +68,7 @@ Settings::Save() const
 
 	BMessage archive;
 	archive.AddString("language", fLanguage);
+	archive.AddInt32("editor font", fEditorFont);
 
 	BFile file(path.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
 	status = file.InitCheck();
@@ -77,4 +83,13 @@ void
 Settings::SetLanguage(const char* language)
 {
 	fLanguage = language != NULL ? language : "";
+}
+
+
+void
+Settings::SetEditorFont(int32 font)
+{
+	if (font < kEditorFontMonospaced || font > kEditorFontSansSerif)
+		font = kEditorFontMonospaced;
+	fEditorFont = font;
 }
