@@ -209,6 +209,12 @@ MarkdownTextView::ApplyFormat(uint32 command)
 		case kMsgFormatRule:
 			_InsertRule();
 			break;
+		case kMsgFormatIndent:
+			_ChangeIndent(true);
+			break;
+		case kMsgFormatOutdent:
+			_ChangeIndent(false);
+			break;
 	}
 }
 
@@ -454,6 +460,58 @@ MarkdownTextView::_ToggleCode()
 }
 
 
+// Adds 4 spaces at the start of every selected line, or removes up to 4
+// spaces (or one tab). In Markdown this nests list items and code.
+void
+MarkdownTextView::_ChangeIndent(bool increase)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+	int32 lineStart, lineEnd;
+	_GetLineRange(start, end, lineStart, lineEnd);
+
+	BStringList lines;
+	_TextRange(lineStart, lineEnd).Split("\n", false, lines);
+
+	BString result;
+	int32 firstChange = 0;
+	for (int32 i = 0; i < lines.CountStrings(); i++) {
+		BString line = lines.StringAt(i);
+		int32 change = 0;
+		if (increase) {
+			if (!line.IsEmpty() || lines.CountStrings() == 1) {
+				line.Prepend("    ");
+				change = 4;
+			}
+		} else if (line.StartsWith("\t")) {
+			line.Remove(0, 1);
+			change = -1;
+		} else {
+			int32 spaces = 0;
+			while (spaces < 4 && spaces < line.Length() && line[spaces] == ' ')
+				spaces++;
+			line.Remove(0, spaces);
+			change = -spaces;
+		}
+		if (i == 0)
+			firstChange = change;
+		if (i > 0)
+			result << "\n";
+		result << line;
+	}
+
+	if (result == _TextRange(lineStart, lineEnd))
+		return;
+
+	if (start == end) {
+		// Keep the cursor where it was in the text of the line.
+		int32 cursor = std::max(lineStart, start + firstChange) - lineStart;
+		_Replace(lineStart, lineEnd, result, cursor, cursor);
+	} else
+		_Replace(lineStart, lineEnd, result, 0, result.Length());
+}
+
+
 // #pragma mark - Line styles
 
 
@@ -656,6 +714,42 @@ MarkdownTextView::InsertTable(int32 columns, int32 rows,
 
 	// The first header cell is selected, ready to be typed over.
 	_Replace(start, end, result, firstCell, firstCell + firstCellLength);
+}
+
+
+void
+MarkdownTextView::InsertCodeBlock(const char* language)
+{
+	int32 start, end;
+	GetSelection(&start, &end);
+
+	BString fence("```");
+	fence << language;
+
+	if (start != end) {
+		// Put the selected lines in the block, keeping them selected.
+		int32 lineStart, lineEnd;
+		_GetLineRange(start, end, lineStart, lineEnd);
+		BString block = _TextRange(lineStart, lineEnd);
+		BString result;
+		result << fence << "\n" << block << "\n```";
+		int32 blockStart = fence.Length() + 1;
+		_Replace(lineStart, lineEnd, result, blockStart,
+			blockStart + block.Length());
+		return;
+	}
+
+	// An empty block on its own lines, with the cursor inside it.
+	const char* text = Text();
+	BString result;
+	if (start > 0 && text[start - 1] != '\n')
+		result << "\n";
+	result << fence << "\n";
+	int32 cursor = result.Length();
+	result << "\n```";
+	if (start >= TextLength() || text[start] != '\n')
+		result << "\n";
+	_Replace(start, end, result, cursor, cursor);
 }
 
 

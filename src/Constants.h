@@ -53,8 +53,12 @@ enum {
 	kMsgFormatQuote			= 'fquo',
 	kMsgFormatLink			= 'flnk',
 	kMsgFormatRule			= 'frul',
+	kMsgFormatIndent		= 'find',
+	kMsgFormatOutdent		= 'fout',
 	kMsgFormatTable			= 'ftbl',	// opens the table dialog
-	kMsgInsertTable			= 'intb'	// sent by the table dialog
+	kMsgInsertTable			= 'intb',	// sent by the table dialog
+	kMsgCodeLanguageMenu	= 'fclm',	// opens the list of code languages
+	kMsgInsertCodeBlock		= 'incb'	// "language": name written after ```
 };
 
 

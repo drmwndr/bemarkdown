@@ -8,6 +8,7 @@
 
 #include <Alert.h>
 #include <Application.h>
+#include <Bitmap.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <ControlLook.h>
@@ -17,18 +18,22 @@
 #include <Font.h>
 #include <GroupLayout.h>
 #include <GroupView.h>
+#include <IconUtils.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
+#include <PopUpMenu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
+#include <Resources.h>
 #include <Roster.h>
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <SpaceLayoutItem.h>
 #include <StringView.h>
 #include <String.h>
+#include <ToolTip.h>
 
 #include <algorithm>
 #include <math.h>
@@ -36,6 +41,7 @@
 #include <string.h>
 
 #include "App.h"
+#include "CodeLanguages.h"
 #include "Constants.h"
 #include "EditorFont.h"
 #include "MarkdownPreview.h"
@@ -177,6 +183,8 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFormatQuote:
 		case kMsgFormatLink:
 		case kMsgFormatRule:
+		case kMsgFormatIndent:
+		case kMsgFormatOutdent:
 			fTextView->ApplyFormat(message->what);
 			fTextView->MakeFocus(true);
 			break;
@@ -191,6 +199,19 @@ MainWindow::MessageReceived(BMessage* message)
 			(new TableDialog(this, where))->Show();
 			break;
 		}
+
+		case kMsgCodeLanguageMenu:
+		{
+			BView* source = NULL;
+			if (message->FindPointer("source", (void**)&source) == B_OK)
+				_ShowCodeLanguages(source);
+			break;
+		}
+
+		case kMsgInsertCodeBlock:
+			fTextView->InsertCodeBlock(message->GetString("language", ""));
+			fTextView->MakeFocus(true);
+			break;
 
 		case kMsgInsertTable:
 			fTextView->InsertTable(message->GetInt32("columns", 3),
@@ -456,6 +477,10 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatNumberedList), 'N', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
 		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Increase indent"),
+		new BMessage(kMsgFormatIndent), ']'));
+	menu->AddItem(new BMenuItem(B_TRANSLATE("Decrease indent"),
+		new BMessage(kMsgFormatOutdent), '['));
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
@@ -563,8 +588,77 @@ MainWindow::_ApplySettings()
 }
 
 
-// The toolbar uses short text labels drawn with the style they apply, in
-// the spirit of the BeOS editors. Each button has a tooltip.
+// A narrow flat button with a small arrow pointing down, placed next to a
+// toolbar button to open a menu of choices for it.
+class MenuArrowButton : public BButton {
+public:
+	MenuArrowButton(BMessage* message)
+		:
+		BButton("menu arrow", NULL, message)
+	{
+		SetFlat(true);
+		SetFlags(Flags() & ~B_NAVIGABLE);
+	}
+
+	virtual void Draw(BRect updateRect)
+	{
+		BButton::Draw(updateRect);
+
+		BRect bounds = Bounds();
+		float size = ceilf(bounds.Width() * 0.6f);
+		BRect arrow(0, 0, size, size);
+		arrow.OffsetTo(floorf(bounds.left + (bounds.Width() - size) / 2),
+			floorf(bounds.top + (bounds.Height() - size) / 2));
+		rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
+		be_control_look->DrawArrowShape(this, arrow, updateRect, base,
+			BControlLook::B_DOWN_ARROW, 0, B_DARKEN_MAX_TINT);
+	}
+};
+
+
+// A tooltip that is exactly as big as its text. Haiku's standard text
+// tooltip (BTextToolTip) uses a BTextView, which can leave a lot of empty
+// space after and around short texts like "New".
+class LabelToolTip : public BToolTip {
+public:
+	LabelToolTip(const char* text)
+	{
+		fView = new LabelView(text);
+	}
+
+	virtual ~LabelToolTip()
+	{
+		delete fView;
+	}
+
+	virtual BView* View() const
+	{
+		return fView;
+	}
+
+private:
+	class LabelView : public BStringView {
+	public:
+		LabelView(const char* text)
+			:
+			BStringView("tool tip text", text)
+		{
+		}
+
+		virtual void AttachedToWindow()
+		{
+			BStringView::AttachedToWindow();
+			AdoptParentColors();
+		}
+	};
+
+	BStringView*	fView;
+};
+
+
+// The toolbar buttons show vector icons in the style of classic BeOS
+// icons. The icons are drawn by artwork/make_toolbar_icons.py and stored in
+// the application's resources. Each button has a tooltip.
 BView*
 MainWindow::_BuildToolBar()
 {
@@ -572,69 +666,146 @@ MainWindow::_BuildToolBar()
 	BGroupLayout* layout = toolBar->GroupLayout();
 	layout->SetInsets(B_USE_HALF_ITEM_INSETS, 2, B_USE_HALF_ITEM_INSETS, 2);
 
-	_AddToolButton(layout, "H1", kMsgFormatHeading1,
-		B_TRANSLATE("Heading 1"), be_bold_font);
-	_AddToolButton(layout, "H2", kMsgFormatHeading2,
-		B_TRANSLATE("Heading 2"), be_bold_font);
-	_AddToolButton(layout, "H3", kMsgFormatHeading3,
-		B_TRANSLATE("Heading 3"), be_bold_font);
+	_AddToolButton(layout, "new", kMsgNewDocument, B_TRANSLATE("New"),
+		be_app);
+	_AddToolButton(layout, "open", kMsgOpenDocument, B_TRANSLATE("Open"),
+		be_app);
+	_AddToolButton(layout, "save", kMsgSave, B_TRANSLATE("Save"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	BFont italic(be_plain_font);
-	italic.SetFace(B_ITALIC_FACE);
-	BFont strikeout(be_plain_font);
-	strikeout.SetFace(B_STRIKEOUT_FACE);
-
-	_AddToolButton(layout, "B", kMsgFormatBold, B_TRANSLATE("Bold"),
-		be_bold_font);
-	_AddToolButton(layout, "I", kMsgFormatItalic, B_TRANSLATE("Italic"),
-		&italic);
-	_AddToolButton(layout, "S", kMsgFormatStrikethrough,
-		B_TRANSLATE("Strikethrough"), &strikeout);
-	_AddToolButton(layout, "</>", kMsgFormatCode, B_TRANSLATE("Code"),
-		be_fixed_font);
+	_AddToolButton(layout, "heading1", kMsgFormatHeading1,
+		B_TRANSLATE("Heading 1"));
+	_AddToolButton(layout, "heading2", kMsgFormatHeading2,
+		B_TRANSLATE("Heading 2"));
+	_AddToolButton(layout, "heading3", kMsgFormatHeading3,
+		B_TRANSLATE("Heading 3"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, "•", kMsgFormatBulletList,
+	_AddToolButton(layout, "bold", kMsgFormatBold, B_TRANSLATE("Bold"));
+	_AddToolButton(layout, "italic", kMsgFormatItalic,
+		B_TRANSLATE("Italic"));
+	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
+		B_TRANSLATE("Strikethrough"));
+	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
+	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
+	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));
+	_AddMenuArrow(layout, kMsgCodeLanguageMenu,
+		B_TRANSLATE("Code block in a language"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "outdent", kMsgFormatOutdent,
+		B_TRANSLATE("Decrease indent"));
+	_AddToolButton(layout, "indent", kMsgFormatIndent,
+		B_TRANSLATE("Increase indent"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
+
+	_AddToolButton(layout, "bullets", kMsgFormatBulletList,
 		B_TRANSLATE("Bulleted list"));
-	_AddToolButton(layout, "1.", kMsgFormatNumberedList,
+	_AddToolButton(layout, "numbers", kMsgFormatNumberedList,
 		B_TRANSLATE("Numbered list"));
-	_AddToolButton(layout, "“", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	layout->AddView(new BSeparatorView(B_VERTICAL));
 
-	_AddToolButton(layout, B_TRANSLATE("Link"), kMsgFormatLink,
-		B_TRANSLATE("Link"));
-	_AddToolButton(layout, "—", kMsgFormatRule,
+	_AddToolButton(layout, "table", kMsgFormatTable, B_TRANSLATE("Table"));
+	_AddToolButton(layout, "rule", kMsgFormatRule,
 		B_TRANSLATE("Horizontal rule"));
-	_AddToolButton(layout, B_TRANSLATE("Table"), kMsgFormatTable,
-		B_TRANSLATE("Table"));
 
 	layout->AddItem(BSpaceLayoutItem::CreateGlue());
 	return toolBar;
 }
 
 
+// Adds a flat button showing the vector icon named "toolbar:<iconName>"
+// from the resources. The icon grows with the system font size (24 pixels
+// at the default 12 point font). If the icon can't be loaded, the button
+// shows its tooltip text instead, so it is still usable.
 void
-MainWindow::_AddToolButton(BGroupLayout* layout, const char* label,
-	uint32 command, const char* toolTip, const BFont* font)
+MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
+	uint32 command, const char* toolTip, BHandler* target)
 {
-	BButton* button = new BButton(label, new BMessage(command));
+	BButton* button = new BButton(iconName, NULL, new BMessage(command));
 	button->SetFlat(true);
 	button->SetFlags(button->Flags() & ~B_NAVIGABLE);
-	button->SetToolTip(toolTip);
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
+	if (target != NULL)
+		button->SetTarget(target);
 
-	BFont buttonFont(font != NULL ? font : be_plain_font);
-	button->SetFont(&buttonFont);
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 
-	// BButton is wide by default; toolbar buttons fit their label.
-	font_height height;
-	buttonFont.GetHeight(&height);
-	float minWidth = ceilf((height.ascent + height.descent) * 1.8f);
-	float width = ceilf(buttonFont.StringWidth(label))
-		+ 2 * be_control_look->DefaultLabelSpacing();
-	button->SetExplicitSize(BSize(std::max(width, minWidth), B_SIZE_UNSET));
+	BString resourceName("toolbar:");
+	resourceName << iconName;
+	size_t dataSize = 0;
+	const void* data = NULL;
+	BResources* resources = be_app->AppResources();
+	if (resources != NULL) {
+		data = resources->LoadResource(B_VECTOR_ICON_TYPE,
+			resourceName.String(), &dataSize);
+	}
+
+	BBitmap icon(BRect(0, 0, size - 1, size - 1), 0, B_RGBA32);
+	if (data != NULL && icon.InitCheck() == B_OK
+		&& BIconUtils::GetVectorIcon((const uint8*)data, dataSize, &icon)
+			== B_OK) {
+		// SetIcon() keeps its own copy of the bitmap.
+		button->SetIcon(&icon);
+		float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+		button->SetExplicitSize(BSize(size + 2 * spacing,
+			size + 2 * spacing));
+	} else
+		button->SetLabel(toolTip);
 
 	layout->AddView(button);
+}
+
+
+// Adds a narrow arrow button, as tall as the toolbar buttons, that opens a
+// menu for the button before it.
+void
+MainWindow::_AddMenuArrow(BGroupLayout* layout, uint32 command,
+	const char* toolTip)
+{
+	MenuArrowButton* button = new MenuArrowButton(new BMessage(command));
+	LabelToolTip* tip = new LabelToolTip(toolTip);
+	button->SetToolTip(tip);
+	tip->ReleaseReference();
+
+	int32 size = std::max(16,
+		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
+	float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
+	button->SetExplicitSize(BSize(ceilf(size / 2.0f) + spacing,
+		size + 2 * spacing));
+	layout->AddView(button);
+}
+
+
+// Shows the languages that have syntax highlighting under the arrow button.
+// Choosing one sends kMsgInsertCodeBlock with its name.
+void
+MainWindow::_ShowCodeLanguages(BView* source)
+{
+	BPopUpMenu* menu = new BPopUpMenu("code languages", false, false);
+	std::vector<const CodeLanguage*> list = code_languages();
+	for (size_t i = 0; i < list.size(); i++) {
+		const CodeLanguage* language = list[i];
+		BMessage* message = new BMessage(kMsgInsertCodeBlock);
+		message->AddString("language", language->aliases.empty()
+			? language->name.c_str() : language->aliases[0].c_str());
+		menu->AddItem(new BMenuItem(language->name.c_str(), message));
+	}
+	if (list.empty()) {
+		BMenuItem* item = new BMenuItem(
+			B_TRANSLATE("No languages found"), NULL);
+		item->SetEnabled(false);
+		menu->AddItem(item);
+	}
+	menu->SetTargetForItems(this);
+	menu->SetAsyncAutoDestruct(true);
+
+	BPoint where = source->Bounds().LeftBottom() + BPoint(0, 1);
+	source->ConvertToScreen(&where);
+	menu->Go(where, true, true, true);
 }
 
 

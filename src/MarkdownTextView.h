@@ -61,6 +61,10 @@ public:
 			void				InsertTable(int32 columns, int32 rows,
 									const char* headerLabel);
 
+			// Inserts a fenced code block for a language (```python), or
+			// puts the selected lines inside one.
+			void				InsertCodeBlock(const char* language);
+
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
 									int32 offset, const text_run_array* runs);
@@ -70,6 +74,7 @@ private:
 			// Inline styles: **bold**, _italic_, ~~strikethrough~~, `code`
 			void				_ToggleInline(const char* marker);
 			void				_ToggleCode();
+			void				_ChangeIndent(bool increase);
 
 			// Line styles: headings, lists and quotes
 			void				_ToggleHeading(int level);
