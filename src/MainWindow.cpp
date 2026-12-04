@@ -27,6 +27,7 @@
 #include <ScrollView.h>
 #include <SeparatorView.h>
 #include <SpaceLayoutItem.h>
+#include <StringView.h>
 #include <String.h>
 
 #include <algorithm>
@@ -81,6 +82,12 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fPreviewScroll = new BScrollView("previewScroll", fPreview,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
 
+	// Status bar under the editor: cursor line and column.
+	fStatusView = new BStringView("status", "");
+	BFont statusFont(be_plain_font);
+	statusFont.SetSize(ceilf(statusFont.Size() * 0.9f));
+	fStatusView->SetFont(&statusFont);
+
 	BScrollView* scrollView = new BScrollView("scroll", fTextView,
 		B_WILL_DRAW | B_FRAME_EVENTS, false, true, B_NO_BORDER);
 
@@ -89,9 +96,21 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 		.Add(_BuildToolBar())
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddSplit(B_HORIZONTAL, 0, 1.0f)
-			.Add(scrollView, 1.0f)
+			// The status bar belongs to the editor column only.
+			.AddGroup(B_VERTICAL, 0, 1.0f)
+				.Add(scrollView)
+				.Add(new BSeparatorView(B_HORIZONTAL))
+				.AddGroup(B_HORIZONTAL, 0)
+					.SetInsets(B_USE_HALF_ITEM_INSETS, 2,
+						B_USE_HALF_ITEM_INSETS, 2)
+					.Add(fStatusView)
+					.AddGlue()
+				.End()
+			.End()
 			.Add(fPreviewScroll, 1.0f)
 		.End();
+
+	_UpdateStatus();
 
 	_ApplySettings();
 
@@ -159,6 +178,11 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgTextChanged:
 			_SchedulePreviewUpdate();
+			_UpdateStatus();
+			break;
+
+		case kMsgCaretMoved:
+			_UpdateStatus();
 			break;
 
 		case kMsgUpdatePreview:
@@ -226,6 +250,43 @@ MainWindow::QuitRequested()
 
 	be_app->PostMessage(kMsgWindowClosed);
 	return true;
+}
+
+
+// Line and column of the cursor, counted from 1. Lines are the lines of
+// the text, not the ones wrapped by the window width; the column counts
+// characters, not bytes.
+void
+MainWindow::_UpdateStatus()
+{
+	int32 start, end;
+	fTextView->GetSelection(&start, &end);
+	const char* text = fTextView->Text();
+
+	int32 line = 1;
+	int32 lineStart = 0;
+	for (int32 i = 0; i < end; i++) {
+		if (text[i] == '\n') {
+			line++;
+			lineStart = i + 1;
+		}
+	}
+	int32 column = 1;
+	for (int32 i = lineStart; i < end; i++) {
+		if (((uint8)text[i] & 0xC0) != 0x80)
+			column++;
+	}
+
+	BString status(B_TRANSLATE("Line %line%, column %column%"));
+	BString number;
+	number << line;
+	status.ReplaceFirst("%line%", number);
+	number = "";
+	number << column;
+	status.ReplaceFirst("%column%", number);
+
+	if (status != fStatusView->Text())
+		fStatusView->SetText(status);
 }
 
 

@@ -30,6 +30,7 @@ enum {
 	kMsgTogglePreview	= 'tgpv',
 	kMsgToggleLineBreaks	= 'tglb',
 	kMsgTextChanged		= 'txch',
+	kMsgCaretMoved		= 'crmv',
 	kMsgEditorScrolled	= 'edsc',
 	kMsgUpdatePreview	= 'uppv',
 

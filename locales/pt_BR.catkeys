@@ -1,4 +1,4 @@
-1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	467081877
+1	Portuguese (Brazil)	application/x-vnd.BeMarkDown	2465518373
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Um editor de Markdown para o Haiku, inspirado no design do BeOS.
 The new language will be used the next time BeMarkDown is started.	App		O novo idioma será usado na próxima vez que o BeMarkDown for aberto.
 OK	App		OK
@@ -7,6 +7,7 @@ Save changes to \"%name%\" before closing?	MainWindow		Salvar as alterações em
 Cancel	MainWindow		Cancelar
 Don't save	MainWindow		Não salvar
 Save	MainWindow		Salvar
+Line %line%, column %column%	MainWindow		Linha %line%, coluna %column%
 File	MainWindow		Arquivo
 New	MainWindow		Novo
 Open…	MainWindow		Abrir…

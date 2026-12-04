@@ -320,6 +320,9 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 {
 	BTextView::Select(startOffset, endOffset);
 
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgCaretMoved);
+
 	if (!fShowFormatting || !fHideMarkers || fReplacing)
 		return;
 
