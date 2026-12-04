@@ -92,6 +92,7 @@ MarkdownTextView::MarkdownTextView(const char* name)
 	fHideMarkers(false),
 	fRevealStart(-1),
 	fRevealEnd(-1),
+	fReplacing(false),
 	fDirtyStart(INT32_MAX),
 	fDirtyEnd(-1),
 	fHighlightRunner(NULL),
@@ -319,7 +320,7 @@ MarkdownTextView::Select(int32 startOffset, int32 endOffset)
 {
 	BTextView::Select(startOffset, endOffset);
 
-	if (!fShowFormatting || !fHideMarkers)
+	if (!fShowFormatting || !fHideMarkers || fReplacing)
 		return;
 
 	int32 start, end;
@@ -669,6 +670,9 @@ void
 MarkdownTextView::_Replace(int32 start, int32 end, const BString& text,
 	int32 selectStart, int32 selectEnd)
 {
+	// Restyling in the middle of the replacement (from Select()) would
+	// work on half-changed text: do it once, at the end.
+	fReplacing = true;
 	Select(start, end);
 
 	if (text.IsEmpty()) {
@@ -684,5 +688,9 @@ MarkdownTextView::_Replace(int32 start, int32 end, const BString& text,
 	}
 
 	Select(start + selectStart, start + selectEnd);
+	fReplacing = false;
+
+	if (fShowFormatting)
+		_Highlight();
 	ScrollToSelection();
 }

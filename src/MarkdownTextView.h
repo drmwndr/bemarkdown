@@ -89,6 +89,7 @@ private:
 			bool				fHideMarkers;
 			int32				fRevealStart;
 			int32				fRevealEnd;
+			bool				fReplacing;
 			int32				fDirtyStart;
 			int32				fDirtyEnd;
 			MarkdownHighlighter	fHighlighter;
