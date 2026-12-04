@@ -1,0 +1,187 @@
+/*
+ * Copyright 2026, BeMarkDown authors.
+ * Distributed under the terms of the GNU General Public License v3.
+ */
+
+
+#include "App.h"
+
+#include <AboutWindow.h>
+#include <Alert.h>
+#include <Catalog.h>
+#include <Entry.h>
+#include <FilePanel.h>
+#include <LocaleRoster.h>
+#include <Path.h>
+#include <Roster.h>
+
+#include "Constants.h"
+#include "MainWindow.h"
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "App"
+
+
+App::App()
+	:
+	BApplication(kAppSignature),
+	fOpenPanel(NULL),
+	fNextWindowFrame(100, 100, 740, 580),
+	fWindowCount(0)
+{
+	fSettings.Load();
+	_ApplyLanguage();
+}
+
+
+App::~App()
+{
+	delete fOpenPanel;
+}
+
+
+void
+App::ReadyToRun()
+{
+	// Started without any file to open: show an empty document.
+	if (fWindowCount == 0)
+		_NewWindow(NULL);
+}
+
+
+void
+App::ArgvReceived(int32 argc, char** argv)
+{
+	// Files passed on the command line, e.g. "BeMarkDown notes.md".
+	BMessage refs(B_REFS_RECEIVED);
+	for (int32 i = 1; i < argc; i++) {
+		entry_ref ref;
+		if (get_ref_for_path(argv[i], &ref) == B_OK)
+			refs.AddRef("refs", &ref);
+	}
+	if (!refs.IsEmpty())
+		RefsReceived(&refs);
+}
+
+
+void
+App::RefsReceived(BMessage* message)
+{
+	entry_ref ref;
+	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++)
+		_NewWindow(&ref);
+}
+
+
+void
+App::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case kMsgNewDocument:
+			_NewWindow(NULL);
+			break;
+
+		case kMsgOpenDocument:
+			_ShowOpenPanel();
+			break;
+
+		case kMsgWindowClosed:
+			if (--fWindowCount <= 0)
+				PostMessage(B_QUIT_REQUESTED);
+			break;
+
+		case kMsgSetLanguage:
+		{
+			const char* language = message->GetString("language", "");
+			_SetLanguage(language);
+			break;
+		}
+
+		default:
+			BApplication::MessageReceived(message);
+			break;
+	}
+}
+
+
+void
+App::AboutRequested()
+{
+	BAboutWindow* about = new BAboutWindow(kAppName, kAppSignature);
+	about->AddDescription(B_TRANSLATE(
+		"A Markdown editor for Haiku, inspired by the design of BeOS."));
+	about->AddCopyright(2026, "BeMarkDown authors");
+	about->Show();
+}
+
+
+// Loads the translation chosen by the user. When no language was chosen,
+// the Locale Kit already follows the language set in the system's Locale
+// preferences, so there is nothing to do.
+void
+App::_ApplyLanguage()
+{
+	if (fSettings.Language().IsEmpty())
+		return;
+
+	app_info info;
+	if (GetAppInfo(&info) != B_OK)
+		return;
+
+	BLocaleRoster::Default()->GetCatalog()->SetTo(info.ref,
+		fSettings.Language().String());
+}
+
+
+void
+App::_SetLanguage(const char* language)
+{
+	if (fSettings.Language() == language)
+		return;
+
+	fSettings.SetLanguage(language);
+	fSettings.Save();
+
+	// Menus and windows are built with the current language, so the change
+	// is only visible after a restart.
+	BAlert* alert = new BAlert(kAppName,
+		B_TRANSLATE("The new language will be used the next time "
+			"BeMarkDown is started."),
+		B_TRANSLATE("OK"));
+	alert->SetShortcut(0, B_ESCAPE);
+	alert->Go(NULL);
+}
+
+
+void
+App::_NewWindow(const entry_ref* ref)
+{
+	MainWindow* window = new MainWindow(fNextWindowFrame, ref);
+	fWindowCount++;
+	window->Show();
+
+	// Cascade new windows so they don't cover each other completely.
+	fNextWindowFrame.OffsetBy(20, 20);
+	if (fNextWindowFrame.top > 300)
+		fNextWindowFrame.OffsetTo(100, 100);
+}
+
+
+void
+App::_ShowOpenPanel()
+{
+	if (fOpenPanel == NULL)
+		fOpenPanel = new BFilePanel(B_OPEN_PANEL);
+
+	fOpenPanel->Show();
+}
+
+
+int
+main()
+{
+	App app;
+	app.Run();
+	return 0;
+}

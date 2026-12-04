@@ -1,0 +1,75 @@
+# BeMarkDown
+
+A native Markdown editor for [Haiku](https://www.haiku-os.org), inspired by the
+design guidelines of BeOS.
+
+*[Português (Brasil)](#português-brasil) abaixo.*
+
+## Status
+
+Early development. Version 0.1 is a plain text editor for Markdown files:
+
+- one window per document, with File and Edit menus and BeOS-style shortcuts
+- opens files from Tracker, the command line or the Open panel
+- saves files as `text/markdown`
+- warns before closing a window with unsaved changes
+- interface in English, Spanish, French and Brazilian Portuguese; follows the
+  system language by default, or the one chosen in the **Language** menu
+
+Planned next: a formatting toolbar, formatting while you edit, and a split view
+with the rendered Markdown. See the [issues](https://github.com/drmwndr/bemarkdown/issues).
+
+## Building
+
+On Haiku, install the development tools once:
+
+    pkgman install gcc haiku_devel makefile_engine
+
+Then, in the project folder:
+
+    make
+    objects.*/BeMarkDown
+
+`make` builds the application and embeds the translations in it.
+
+## Translating
+
+Translations are plain text files in `locales/`. See
+[docs/TRANSLATING.md](docs/TRANSLATING.md); no programming knowledge is needed.
+
+## License
+
+GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+---
+
+## Português (Brasil)
+
+Um editor de Markdown nativo para o [Haiku](https://www.haiku-os.org),
+inspirado nas diretrizes de design do BeOS.
+
+### Situação
+
+Em desenvolvimento inicial. A versão 0.1 é um editor de texto puro para
+arquivos Markdown: uma janela por documento, menus Arquivo e Editar com atalhos
+no estilo BeOS, abertura de arquivos pelo Tracker, salvamento como
+`text/markdown`, aviso de alterações não salvas e interface em português,
+inglês, espanhol e francês (segue o idioma do sistema ou o escolhido no menu
+**Idioma**).
+
+### Como compilar
+
+No Haiku, instale as ferramentas de desenvolvimento uma vez:
+
+    pkgman install gcc haiku_devel makefile_engine
+
+Depois, na pasta do projeto:
+
+    make
+    objects.*/BeMarkDown
+
+### Como traduzir
+
+As traduções são arquivos de texto simples na pasta `locales/`. Veja
+[docs/TRANSLATING.md](docs/TRANSLATING.md#português-brasil); não é preciso saber
+programar.

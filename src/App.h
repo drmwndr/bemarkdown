@@ -1,0 +1,44 @@
+/*
+ * Copyright 2026, BeMarkDown authors.
+ * Distributed under the terms of the GNU General Public License v3.
+ */
+#ifndef APP_H
+#define APP_H
+
+
+#include <Application.h>
+#include <Rect.h>
+
+#include "Settings.h"
+
+
+class BFilePanel;
+
+
+class App : public BApplication {
+public:
+								App();
+	virtual						~App();
+
+	virtual	void				ReadyToRun();
+	virtual	void				ArgvReceived(int32 argc, char** argv);
+	virtual	void				RefsReceived(BMessage* message);
+	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				AboutRequested();
+
+			Settings&			AppSettings() { return fSettings; }
+
+private:
+			void				_ApplyLanguage();
+			void				_SetLanguage(const char* language);
+			void				_NewWindow(const entry_ref* ref);
+			void				_ShowOpenPanel();
+
+			Settings			fSettings;
+			BFilePanel*			fOpenPanel;
+			BRect				fNextWindowFrame;
+			int32				fWindowCount;
+};
+
+
+#endif	// APP_H
