@@ -214,7 +214,8 @@ def front_grad(top, bottom, y0=8, y1=56):
     """Light at the top left, darker at the bottom right."""
     return lin((20, y0), (44, y1), (0, top), (1, bottom))
 
-def solid(ic, poly, front, side, depth=DEPTH, shadow=True, out_w=OUT_W):
+def solid(ic, poly, front, side, depth=DEPTH, shadow=True, out_w=OUT_W,
+          outline=OUTLINE):
     """A flat convex object (sheet, disk, panel) with some thickness."""
     dx, dy = depth
     if shadow:
@@ -233,9 +234,9 @@ def solid(ic, poly, front, side, depth=DEPTH, shadow=True, out_w=OUT_W):
         col = shade(side, 1.25) if -ny / L > nx / L else side
         quad = [p, q, (q[0] + dx, q[1] + dy), (p[0] + dx, p[1] + dy)]
         ic.fill(quad, col)
-        ic.stroke(quad, OUTLINE, 2, closed=True)
+        ic.stroke(quad, outline, 2, closed=True)
     ic.fill(poly, front)
-    ic.stroke(poly, OUTLINE, out_w, closed=True)
+    ic.stroke(poly, outline, out_w, closed=True)
 
 def raised(ic, lines, width, front, side, depth=DEPTH, steps=4, shadow=True,
            ends='square'):
@@ -270,7 +271,7 @@ def star(ic, cx, cy, r):
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     ic.fill(pts, rad((cx - 2, cy - 2), r, (0, hexc('#ffffd0')), (0.5, hexc('#ffe030')),
                      (1, hexc('#ff9a00'))))
-    ic.stroke(pts, OUTLINE, 2, closed=True)
+    ic.stroke(pts, hexc('#9a5a00'), 2, closed=True)
 
 # ================================================================ palette
 RED = (hexc('#ff8a6a'), hexc('#e82010'), hexc('#8a1206'))
@@ -288,15 +289,23 @@ def colored(pal):
     return mid, dark
 
 # ================================================================ icons
+# New, Open and Save are outlined in a dark shade of their own color, not
+# black, and thinner: a black outline around a big light object stands out
+# more than the object itself.
+PAPER_LINE = hexc('#5a6478')
+FOLDER_LINE = hexc('#7a5200')
+DISK_LINE = hexc('#22306a')
+
 def icon_new():
     ic = Icon()
     page = [(12, 8), (38, 8), (50, 20), (50, 58), (12, 58)]
-    solid(ic, page, front_grad(hexc('#ffffff'), hexc('#c8d4e8')), hexc('#8a96b0'))
+    solid(ic, page, front_grad(hexc('#ffffff'), hexc('#c8d4e8')), hexc('#a8b2c8'),
+          depth=(2, -2), out_w=2, outline=PAPER_LINE)
     ear = [(38, 8), (38, 20), (50, 20)]
-    ic.fill(ear, lin((38, 20), (44, 14), (0, hexc('#9aa8c4')), (1, hexc('#e8eef8'))))
-    ic.stroke(ear, OUTLINE, 2, closed=True)
+    ic.fill(ear, lin((38, 20), (44, 14), (0, hexc('#b4c0d8')), (1, hexc('#eef2fa'))))
+    ic.stroke(ear, PAPER_LINE, 2, closed=True)
     for y in (28, 35, 42):
-        ic.stroke([(18, y), (42, y)], hexc('#7a9ad8'), 3, round_ends='square')
+        ic.stroke([(18, y), (42, y)], hexc('#9ab4e8'), 2, round_ends='square')
     star(ic, 46, 48, 14)
     return ic
 
@@ -304,35 +313,33 @@ def icon_open():
     ic = Icon()
     back = [(6, 14), (22, 14), (26, 20), (54, 20), (54, 56), (6, 56)]
     ic.fill(move(back, 3, 3), SHADOW)
-    ic.fill(back, front_grad(hexc('#e8b030'), hexc('#a06800')))
-    ic.stroke(back, OUTLINE, OUT_W, closed=True)
+    ic.fill(back, front_grad(hexc('#f0c050'), hexc('#c08418')))
+    ic.stroke(back, FOLDER_LINE, 2, closed=True)
     sheet = [(14, 6), (40, 6), (48, 14), (48, 40), (14, 40)]
-    ic.fill(sheet, front_grad(hexc('#ffffff'), hexc('#d0d8e8')))
-    ic.stroke(sheet, OUTLINE, 2, closed=True)
+    ic.fill(sheet, front_grad(hexc('#ffffff'), hexc('#d8e0ee')))
+    ic.stroke(sheet, PAPER_LINE, 2, closed=True)
     for y in (16, 23):
-        ic.stroke([(20, y), (40, y)], hexc('#7a9ad8'), 3, round_ends='square')
+        ic.stroke([(20, y), (40, y)], hexc('#9ab4e8'), 2, round_ends='square')
     flap = [(12, 30), (62, 30), (54, 56), (6, 56)]
-    ic.fill(flap, lin((20, 30), (40, 58), (0, hexc('#fff0a0')), (1, hexc('#f0b020'))))
-    ic.stroke(flap, OUTLINE, OUT_W, closed=True)
-    ic.stroke([(15, 34), (57, 34)], hexc('#fffbe0'), 2)
+    ic.fill(flap, lin((20, 30), (40, 58), (0, hexc('#fff4b0')), (1, hexc('#f4c040'))))
+    ic.stroke(flap, FOLDER_LINE, 2, closed=True)
+    ic.stroke([(15, 33), (57, 33)], hexc('#fffbe8'), 2)
     return ic
 
 def icon_save():
     ic = Icon()
-    # Thinner outline than the other objects: a floppy disk is one big
-    # square, and a thick outline makes it look heavier than its neighbors.
     body = [(10, 10), (48, 10), (54, 16), (54, 56), (10, 56)]
-    solid(ic, body, front_grad(hexc('#9ab4ff'), hexc('#4a68d0')), hexc('#34489a'),
-          depth=(2, -2), out_w=2)
+    solid(ic, body, front_grad(hexc('#6a8cf0'), hexc('#1a2e90')), hexc('#101c60'),
+          depth=(1, -1), shadow=False, out_w=2, outline=DISK_LINE)
     shutter = [(19, 10), (43, 10), (43, 26), (19, 26)]
     ic.fill(shutter, lin((19, 10), (43, 26), (0, hexc('#ffffff')), (0.5, hexc('#d8dce6')),
                          (1, hexc('#a0a8bc'))))
-    ic.stroke(shutter, OUTLINE, 2, closed=True)
+    ic.stroke(shutter, hexc('#5a6480'), 2, closed=True)
     slot = [(35, 13), (40, 13), (40, 23), (35, 23)]
     ic.fill(slot, hexc('#5a6480'))
     label = [(16, 34), (48, 34), (48, 56), (16, 56)]
     ic.fill(label, front_grad(hexc('#ffffff'), hexc('#e4e4e4'), 34, 56))
-    ic.stroke(label, OUTLINE, 2, closed=True)
+    ic.stroke(label, hexc('#5a6480'), 2, closed=True)
     for y in (42, 49):
         ic.stroke([(22, y), (42, y)], hexc('#e86040'), 2, round_ends='square')
     return ic
