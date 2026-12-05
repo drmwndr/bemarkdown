@@ -618,8 +618,10 @@ MainWindow::_BuildFormatMenu()
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
+	// Not Alt+Shift+Q: Haiku treats any Alt+Q as Quit, even with Shift,
+	// before looking at the menus (issue #54). B as in "blockquote".
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
-		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+		new BMessage(kMsgFormatQuote), 'B', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
 		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
 	menu->AddSeparatorItem();
