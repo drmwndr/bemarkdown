@@ -38,6 +38,10 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	bool				QuitRequested();
 
+			// Whether the file given to the constructor could not be opened
+			// (or the user chose not to open it).
+			bool				LoadFailed() const { return fLoadFailed; }
+
 private:
 			BMenuBar*			_BuildMenuBar();
 			BMenu*				_BuildFormatMenu();
@@ -92,6 +96,7 @@ private:
 			entry_ref			fRef;
 			bool				fHasRef;
 			bool				fQuitAfterSave;
+			bool				fLoadFailed;
 
 			// The last search, kept while the Find window is closed.
 			BMessenger			fFindWindow;
