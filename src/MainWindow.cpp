@@ -610,6 +610,7 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatItalic), 'I'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
 		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
