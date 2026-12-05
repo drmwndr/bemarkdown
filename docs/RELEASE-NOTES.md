@@ -1,6 +1,6 @@
-# Release notes / Notas da versão
+# Release notes / Notas da versão / Notes de version
 
-*[Português (Brasil)](#português-brasil) abaixo.*
+*[Português (Brasil)](#português-brasil) abaixo. [Français](#français) plus bas.*
 
 ## BeMarkDown 1.1 (2026-12-05)
 
@@ -169,3 +169,29 @@ inspirado no design do BeOS.
 - Só as codificações da Europa Ocidental (Windows-1252, Latin-1) podem ser
   convertidas para UTF-8; arquivos japoneses antigos (Shift_JIS) ainda não.
 - Os links da visualização ainda não são clicáveis.
+
+---
+
+## Français
+
+## BeMarkDown 1.1 (05/12/2026)
+
+### Corrections
+- Copier, Couper, Coller, Tout sélectionner et Annuler fonctionnent de
+  nouveau, depuis le menu Édition et avec leurs raccourcis (Alt+C, Alt+X,
+  Alt+V, Alt+A, Alt+Z). On peut aussi copier du texte depuis l'aperçu.
+- Le raccourci de la Citation est maintenant **Alt+Maj+B**. Alt+Maj+Q
+  quittait l'application, car Haiku traite tout Alt+Q comme Quitter.
+- Les fichiers qui ne sont pas du texte (programmes, images) sont refusés
+  avec un message, au lieu de proposer une conversion qui ne donnait que du
+  charabia.
+- Un fichier refusé ou annulé ne laisse plus de fenêtre vide.
+
+### Nouveautés
+- Traduction en italien (provisoire, ouverte aux relectures de locuteurs
+  natifs).
+- Icônes Nouveau, Ouvrir et Enregistrer plus douces, aux contours plus fins.
+- Aperçu : fond clair derrière les blocs de code ; citations en italique,
+  avec un fond clair et une barre le long de chaque ligne.
+- Un séparateur entre Barré et Lien, dans la barre d'outils et le menu
+  Format.
