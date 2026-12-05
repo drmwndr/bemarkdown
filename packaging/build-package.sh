@@ -6,14 +6,14 @@
 #     sh packaging/build-package.sh
 #
 # The package is written to the project folder, for example
-# bemarkdown-1.0-1-x86_64.hpkg. Install it by double-clicking it, or with
-#     pkgman install ./bemarkdown-1.0-1-x86_64.hpkg
+# bemarkdown-1.1-1-x86_64.hpkg. Install it by double-clicking it, or with
+#     pkgman install ./bemarkdown-1.1-1-x86_64.hpkg
 
 set -e
 
 # The version of the release. The revision counts packages of the same
 # version (a new package with only packaging fixes gets revision 2).
-VERSION=1.0
+VERSION=1.1
 REVISION=1
 
 cd "$(dirname "$0")/.."
