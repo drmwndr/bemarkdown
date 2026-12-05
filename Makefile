@@ -43,7 +43,7 @@ OPTIMIZE := SOME
 
 # Languages with a translation in locales/<code>.catkeys.
 # To add a language, add its code here (see docs/TRANSLATING.md).
-LOCALES = en es fr ja pt_BR
+LOCALES = en es fr it ja pt_BR
 
 DEFINES =
 WARNINGS = ALL

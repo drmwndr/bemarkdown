@@ -10,6 +10,7 @@ plain text file in the `locales/` folder, named after the language code:
 | `en.catkeys` | English (the original strings) |
 | `es.catkeys` | Spanish |
 | `fr.catkeys` | French |
+| `it.catkeys` | Italian |
 | `ja.catkeys` | Japanese |
 | `pt_BR.catkeys` | Portuguese (Brazil) |
 
@@ -72,7 +73,7 @@ keep the English text in the last column until someone translates them).
 
 O BeMarkDown usa o sistema de tradução padrão do Haiku. Cada idioma é um
 arquivo de texto simples na pasta `locales/`, com o código do idioma no nome
-(`pt_BR.catkeys`, `es.catkeys`, `fr.catkeys`, `ja.catkeys`; `en.catkeys` tem os textos
+(`pt_BR.catkeys`, `es.catkeys`, `fr.catkeys`, `it.catkeys`, `ja.catkeys`; `en.catkeys` tem os textos
 originais em inglês).
 
 Cada linha, depois da primeira, tem quatro colunas separadas por **tab**:
