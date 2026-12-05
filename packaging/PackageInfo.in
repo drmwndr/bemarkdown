@@ -2,7 +2,7 @@ name			bemarkdown
 version			@VERSION@
 architecture	@ARCH@
 summary			"A native Markdown editor for Haiku"
-description		"BeMarkDown is a Markdown editor for Haiku, inspired by the design of BeOS. It shows the formatting while you edit, with the Markdown symbols hidden outside the line being edited, and a split view with the rendered document. It highlights the code in code blocks, finds and replaces text, shows an outline of the headings and speaks English, Spanish, French, Japanese and Brazilian Portuguese."
+description		"BeMarkDown is a Markdown editor for Haiku, inspired by the design of BeOS. It shows the formatting while you edit, with the Markdown symbols hidden outside the line being edited, and a split view with the rendered document. It highlights the code in code blocks, finds and replaces text, shows an outline of the headings and speaks English, Spanish, French, Italian, Japanese and Brazilian Portuguese."
 packager		"BeMarkDown authors <https://github.com/drmwndr/bemarkdown>"
 vendor			"BeMarkDown authors"
 licenses {

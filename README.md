@@ -54,11 +54,11 @@ Version 1.0. See the [release notes](docs/RELEASE-NOTES.md). BeMarkDown has:
 - a warning before closing a window with unsaved changes
 
 **Languages and preferences**
-- interface in English, Spanish, French, Japanese and Brazilian Portuguese;
-  follows the system language by default, or the one chosen in
+- interface in English, Spanish, French, Italian, Japanese and Brazilian
+  Portuguese; follows the system language by default, or the one chosen in
   **File > Preferences…**, where the view options used when a window opens
-  are also set. The Japanese translation is preliminary and welcomes review
-  by native speakers ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37))
+  are also set. The Italian and Japanese translations are preliminary and
+  welcome review by native speakers ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37))
 
 Next: see the [issues](https://github.com/drmwndr/bemarkdown/issues).
 
@@ -159,10 +159,10 @@ O BeMarkDown tem:
 - aviso antes de fechar uma janela com alterações não salvas
 
 **Idiomas e preferências**
-- interface em português, inglês, espanhol, francês e japonês; segue o idioma
-  do sistema ou o escolhido em **Arquivo > Preferências…**, onde também ficam
-  as opções de exibição usadas ao abrir uma janela. A tradução para o japonês é
-  preliminar e aceita revisões de falantes nativos
+- interface em português, inglês, espanhol, francês, italiano e japonês; segue
+  o idioma do sistema ou o escolhido em **Arquivo > Preferências…**, onde também
+  ficam as opções de exibição usadas ao abrir uma janela. As traduções para o
+  italiano e o japonês são preliminares e aceitam revisões de falantes nativos
   ([issue #37](https://github.com/drmwndr/bemarkdown/issues/37))
 
 ### Como compilar

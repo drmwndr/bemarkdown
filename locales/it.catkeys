@@ -1,0 +1,112 @@
+1	Italian	application/x-vnd.BeMarkDown	1950034085
+A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un editor Markdown per Haiku, ispirato al design di BeOS.
+Authored by: %author%	App		Creato da: %author%
+Made with help from Claude	App		Realizzato con l'aiuto di Claude
+Free software, distributed under the terms of the %license%.	App		Software libero, distribuito secondo i termini della licenza %license%.
+Source code and bug reports:	App		Codice sorgente e segnalazione di bug:
+Licenses:	App		Licenze:
+Markdown document	App		Documento Markdown
+The new language will be used the next time BeMarkDown is started.	App		La nuova lingua verrà usata al prossimo avvio di BeMarkDown.
+OK	App		OK
+Untitled	MainWindow		Senza titolo
+Column %number%	MainWindow	Header of a new table; %number% is the column number	Colonna %number%
+Save changes to \"%name%\" before closing?	MainWindow		Salvare le modifiche a «%name%» prima di chiudere?
+Cancel	MainWindow		Annulla
+Don't save	MainWindow		Non salvare
+Save	MainWindow		Salva
+Line %line%, column %column%	MainWindow		Riga %line%, colonna %column%
+%count% characters	MainWindow		%count% caratteri
+File	MainWindow		File
+New	MainWindow		Nuovo
+Open…	MainWindow		Apri…
+Save as…	MainWindow		Salva come…
+About BeMarkDown	MainWindow		Informazioni su BeMarkDown
+Close	MainWindow		Chiudi
+Quit	MainWindow		Esci
+Edit	MainWindow		Modifica
+Undo	MainWindow		Annulla
+Cut	MainWindow		Taglia
+Copy	MainWindow		Copia
+Paste	MainWindow		Incolla
+Select all	MainWindow		Seleziona tutto
+Format	MainWindow		Formato
+Bold	MainWindow		Grassetto
+Italic	MainWindow		Corsivo
+Strikethrough	MainWindow		Barrato
+Code	MainWindow		Codice
+Heading 1	MainWindow		Titolo 1
+Heading 2	MainWindow		Titolo 2
+Heading 3	MainWindow		Titolo 3
+Bulleted list	MainWindow		Elenco puntato
+Numbered list	MainWindow		Elenco numerato
+Quote	MainWindow		Citazione
+Link	MainWindow		Collegamento
+Horizontal rule	MainWindow		Linea orizzontale
+Table…	MainWindow		Tabella…
+View	MainWindow		Visualizza
+Show formatting	MainWindow		Mostra la formattazione
+Hide Markdown symbols	MainWindow		Nascondi i simboli Markdown
+Show preview	MainWindow		Mostra l'anteprima
+Keep line breaks in preview	MainWindow		Mantieni gli a capo nell'anteprima
+Font	MainWindow		Carattere
+Monospaced	MainWindow		Monospaziato
+Serif	MainWindow		Con grazie
+Sans serif	MainWindow		Senza grazie
+Table	MainWindow		Tabella
+Could not open the file.	MainWindow		Impossibile aprire il file.
+Could not save the file.	MainWindow		Impossibile salvare il file.
+OK	MainWindow		OK
+\"%name%\" is too large to open (%size% MB). BeMarkDown opens files of up to %limit% MB.	MainWindow		\"%name%\" è troppo grande per essere aperto (%size% MB). BeMarkDown apre file fino a %limit% MB.
+\"%name%\" is a large file (%size% MB). Editing it may be slow.\n\nOpen it anyway?	MainWindow		\"%name%\" è un file di grandi dimensioni (%size% MB). La modifica potrebbe essere lenta.\n\nAprirlo comunque?
+Open	MainWindow		Apri
+\"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		\"%name%\" non è in UTF-8, la codifica di testo usata da BeMarkDown. Probabilmente è stato scritto con una codifica più vecchia.\n\nConvertirlo dalla codifica occidentale (Windows-1252, Latin-1)? Le lettere accentate verranno mostrate correttamente e il file verrà salvato in UTF-8.\n\nSe viene aperto così com'è, i caratteri illeggibili vengono mostrati come �.
+Open as it is	MainWindow		Apri così com'è
+Convert	MainWindow		Converti
+Insert table	TableDialog		Inserisci tabella
+Choose the size	TableDialog		Scegli la dimensione
+Columns:	TableDialog		Colonne:
+Rows:	TableDialog		Righe:
+Insert	TableDialog		Inserisci
+Code block in a language	MainWindow		Blocco di codice in un linguaggio
+No languages found	MainWindow		Nessun linguaggio trovato
+Increase indent	MainWindow		Aumenta il rientro
+Decrease indent	MainWindow		Riduci il rientro
+Show outline	MainWindow		Mostra la struttura
+Find and replace	FindWindow		Trova e sostituisci
+Find:	FindWindow		Trova:
+Replace with:	FindWindow		Sostituisci con:
+Search as:	FindWindow		Tipo di ricerca:
+Plain text	FindWindow		Testo semplice
+Wildcards (* and ?)	FindWindow		Caratteri jolly (* e ?)
+Regular expression	FindWindow		Espressione regolare
+Match case	FindWindow		Maiuscole/minuscole
+Wrap around	FindWindow		Ricomincia dall'inizio
+Search backwards	FindWindow		Cerca all'indietro
+Find	FindWindow		Trova
+Replace	FindWindow		Sostituisci
+Replace all	FindWindow		Sostituisci tutto
+Find…	MainWindow		Trova…
+Find next	MainWindow		Trova successivo
+Find previous	MainWindow		Trova precedente
+Find selection	MainWindow		Trova la selezione
+Replace…	MainWindow		Sostituisci…
+Not found.	MainWindow		Non trovato.
+Replaced 1 occurrence.	MainWindow		1 occorrenza sostituita.
+Replaced %count% occurrences.	MainWindow		%count% occorrenze sostituite.
+The regular expression is not valid.	MainWindow		L'espressione regolare non è valida.
+The search is too complex.	MainWindow		La ricerca è troppo complessa.
+Preferences…	MainWindow		Preferenze…
+Preferences	PreferencesWindow		Preferenze
+Language:	PreferencesWindow		Lingua:
+System language	PreferencesWindow		Lingua di sistema
+When the editor opens	PreferencesWindow		All'apertura dell'editor
+Show formatting	PreferencesWindow		Mostra la formattazione
+Hide Markdown symbols	PreferencesWindow		Nascondi i simboli Markdown
+Show preview	PreferencesWindow		Mostra l'anteprima
+Keep line breaks in preview	PreferencesWindow		Mantieni gli a capo nell'anteprima
+Font:	PreferencesWindow		Carattere:
+Monospaced	PreferencesWindow		Monospaziato
+Serif	PreferencesWindow		Con grazie
+Sans serif	PreferencesWindow		Senza grazie
+These are also in the View menu.	PreferencesWindow		Queste opzioni sono anche nel menu Visualizza.
+Show outline	PreferencesWindow		Mostra la struttura
