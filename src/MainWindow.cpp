@@ -27,6 +27,7 @@
 #include <PopUpMenu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <Messenger.h>
 #include <MessageRunner.h>
 #include <NodeInfo.h>
 #include <Path.h>
@@ -554,6 +555,10 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	// Edit: BTextView already knows how to handle these standard messages.
+	// They go to the view that has the focus (the editor, or the preview
+	// for copying). Don't target fTextView here: it is not in the window
+	// yet, so the target would be invalid and Haiku would send the
+	// messages to the window, which ignores them (issue #54).
 	menu = new BMenu(B_TRANSLATE("Edit"));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Undo"),
 		new BMessage(B_UNDO), 'Z'));
@@ -567,7 +572,7 @@ MainWindow::_BuildMenuBar()
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Select all"),
 		new BMessage(B_SELECT_ALL), 'A'));
-	menu->SetTargetForItems(fTextView);
+	menu->SetTargetForItems(BMessenger(NULL, this));
 
 	// Find and replace, with the usual Haiku shortcuts. These go to the
 	// window, not to the text view.
@@ -613,8 +618,10 @@ MainWindow::_BuildFormatMenu()
 	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
+	// Not Alt+Shift+Q: Haiku treats any Alt+Q as Quit, even with Shift,
+	// before looking at the menus (issue #54). B as in "blockquote".
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
-		new BMessage(kMsgFormatQuote), 'Q', B_SHIFT_KEY));
+		new BMessage(kMsgFormatQuote), 'B', B_SHIFT_KEY));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Code"),
 		new BMessage(kMsgFormatCode), 'C', B_SHIFT_KEY));
 	menu->AddSeparatorItem();
