@@ -9,7 +9,7 @@ design guidelines of BeOS.
 
 ## Status
 
-Version 1.0. See the [release notes](docs/RELEASE-NOTES.md). BeMarkDown has:
+Version 1.1. See the [release notes](docs/RELEASE-NOTES.md). BeMarkDown has:
 
 **Editing**
 - one window per document, with BeOS-style menus and shortcuts; files open
@@ -21,7 +21,8 @@ Version 1.0. See the [release notes](docs/RELEASE-NOTES.md). BeMarkDown has:
 - the code button asks for the language of a new code block
 - tables of the chosen size, picked on a grid (Format > Table…)
 - lists and quotes continue when you press Enter; Enter on an empty item ends
-  the list; items can be indented and outdented (Alt+] and Alt+[)
+  the list; items can be indented and outdented (Alt+] and Alt+[); Alt+Shift+B
+  starts a quote
 - find and replace (Edit > Find…, Alt+F): plain text, wildcards (`*` and
   `?`) or regular expressions, with or without matching case; Find next
   (Alt+G), Find previous (Alt+Shift+G), Find selection (Alt+E), Replace…
@@ -110,7 +111,7 @@ inspirado nas diretrizes de design do BeOS.
 
 ### Situação
 
-Versão 1.0. Veja as [notas da versão](docs/RELEASE-NOTES.md#português-brasil).
+Versão 1.1. Veja as [notas da versão](docs/RELEASE-NOTES.md#português-brasil).
 O BeMarkDown tem:
 
 **Edição**
@@ -123,7 +124,8 @@ O BeMarkDown tem:
 - o botão de código pergunta a linguagem de um bloco novo
 - tabelas do tamanho escolhido numa grade (Formatar > Tabela…)
 - listas e citações continuam ao apertar Enter; Enter num item vazio encerra a
-  lista; os itens podem ganhar e perder recuo (Alt+] e Alt+[)
+  lista; os itens podem ganhar e perder recuo (Alt+] e Alt+[); Alt+Shift+B
+  começa uma citação
 - buscar e substituir (Editar > Buscar…, Alt+F): texto simples, coringas
   (`*` e `?`) ou expressão regular, com ou sem diferenciar maiúsculas; Buscar
   próximo (Alt+G), Buscar anterior (Alt+Shift+G), Buscar seleção (Alt+E),

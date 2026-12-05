@@ -2,6 +2,26 @@
 
 *[Português (Brasil)](#português-brasil) abaixo.*
 
+## BeMarkDown 1.1 (2026-12-05)
+
+### Fixed
+- Copy, Cut, Paste, Select all and Undo work again, from the Edit menu and
+  with their shortcuts (Alt+C, Alt+X, Alt+V, Alt+A, Alt+Z). Text can also be
+  copied from the preview.
+- The Quote shortcut is now **Alt+Shift+B**. Alt+Shift+Q quit the
+  application, because Haiku treats any Alt+Q as Quit.
+- Files that are not text (programs, images) are refused with a message
+  instead of being offered a conversion that only gives garbage.
+- A refused or canceled file no longer leaves an empty window behind.
+
+### New
+- Italian translation (preliminary, open to review by native speakers).
+- Softer New, Open and Save icons, with thinner outlines.
+- Preview: light background behind code blocks; quotes in italics, with a
+  light background and a bar along every line.
+- A separator between Strikethrough and Link, in the toolbar and the Format
+  menu.
+
 ## BeMarkDown 1.0 (2026-12-04)
 
 The first release of BeMarkDown, a native Markdown editor for Haiku inspired
@@ -66,6 +86,26 @@ by the design of BeOS.
 ---
 
 ## Português (Brasil)
+
+## BeMarkDown 1.1 (05/12/2026)
+
+### Correções
+- Copiar, Recortar, Colar, Selecionar tudo e Desfazer voltaram a funcionar,
+  pelo menu Editar e pelos atalhos (Alt+C, Alt+X, Alt+V, Alt+A, Alt+Z).
+  Também dá para copiar texto da visualização.
+- O atalho da Citação agora é **Alt+Shift+B**. Alt+Shift+Q fechava o
+  aplicativo, porque o Haiku trata qualquer Alt+Q como Sair.
+- Arquivos que não são texto (programas, imagens) são recusados com um aviso,
+  em vez de receberem uma oferta de conversão que só gerava lixo.
+- Um arquivo recusado ou cancelado não deixa mais uma janela vazia aberta.
+
+### Novidades
+- Tradução para o italiano (preliminar, aberta a revisões de falantes
+  nativos).
+- Ícones de Novo, Abrir e Salvar mais suaves, com contornos mais finos.
+- Visualização: fundo claro nos blocos de código; citações em itálico, com
+  fundo claro e uma barra ao longo de todas as linhas.
+- Separador entre Tachado e Link, na barra de ferramentas e no menu Formatar.
 
 ## BeMarkDown 1.0 (04/12/2026)
 
