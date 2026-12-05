@@ -22,6 +22,27 @@
 // Images are shown at most this tall, and never wider than the preview.
 static const float kMaxImageHeight = 800;
 
+// Quotes and code blocks get a background of the text color, this
+// transparent (0-255), so it works with light and dark color schemes.
+static const uint8 kCodeShade = 16;
+static const uint8 kQuoteShade = 12;
+static const uint8 kQuoteBarShade = 70;
+
+
+// Where an offset of the rendered text is once the text of the images
+// before it was removed.
+static int32
+shifted_offset(int32 offset, const std::vector<RenderedImage>& images,
+	const std::vector<int32>& removed)
+{
+	int32 shift = 0;
+	for (size_t i = 0; i < images.size(); i++) {
+		if (images[i].offset < offset)
+			shift += removed[i];
+	}
+	return std::max((int32)0, offset - shift);
+}
+
 
 MarkdownPreview::MarkdownPreview(const char* name)
 	:
@@ -141,10 +162,38 @@ MarkdownPreview::Render(const char* markdown, int32 length)
 		shift += removed[i];
 	}
 
+	// Quote lines go up to their line break, code blocks to their end.
+	const char* text = Text();
+	int32 length = TextLength();
+	fQuoteLines.clear();
+	for (size_t i = 0; i < rendered.quoteLines.size(); i++) {
+		Block line;
+		line.start = std::min(length, shifted_offset(
+			rendered.quoteLines[i].offset, rendered.images, removed));
+		line.end = line.start;
+		while (line.end < length && text[line.end] != '\n')
+			line.end++;
+		line.depth = rendered.quoteLines[i].depth;
+		fQuoteLines.push_back(line);
+	}
+	fCodeBlocks.clear();
+	for (size_t i = 0; i < rendered.codeBlocks.size(); i++) {
+		Block block;
+		block.start = std::min(length, shifted_offset(
+			rendered.codeBlocks[i].start, rendered.images, removed));
+		block.end = std::min(length, shifted_offset(
+			rendered.codeBlocks[i].end, rendered.images, removed));
+		// The last line break ends the last line, it isn't a line itself.
+		if (block.end > block.start && text[block.end - 1] == '\n')
+			block.end--;
+		block.depth = 0;
+		fCodeBlocks.push_back(block);
+	}
+
 	float range = std::max(0.0f,
 		TextHeight(0, CountLines()) + 24 - Bounds().Height());
 	ScrollTo(0, std::min(scroll.y, range));
-	if (!fImages.empty())
+	if (!fImages.empty() || !fQuoteLines.empty() || !fCodeBlocks.empty())
 		Invalidate();
 }
 
@@ -153,6 +202,7 @@ void
 MarkdownPreview::Draw(BRect updateRect)
 {
 	BTextView::Draw(updateRect);
+	_DrawBlocks(updateRect);
 
 	if (fImages.empty())
 		return;
@@ -172,6 +222,61 @@ MarkdownPreview::Draw(BRect updateRect)
 		}
 	}
 	SetDrawingMode(B_OP_COPY);
+}
+
+
+// Draws a light background behind code blocks and quotes, and the quote
+// bars along every line of the quote, wrapped lines included. The text is
+// already drawn: the shades are see-through tints of the text color, so the
+// text stays readable under them.
+void
+MarkdownPreview::_DrawBlocks(BRect updateRect)
+{
+	if (fQuoteLines.empty() && fCodeBlocks.empty())
+		return;
+
+	rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
+	BRect textRect = TextRect();
+	float left = textRect.left - 9;
+	float right = textRect.right + 6;
+
+	PushState();
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_CONSTANT_ALPHA, B_ALPHA_OVERLAY);
+
+	for (size_t i = 0; i < fCodeBlocks.size(); i++) {
+		const Block& block = fCodeBlocks[i];
+		float height;
+		float top = PointAt(block.start, &height).y - 2;
+		BPoint last = PointAt(block.end, &height);
+		BRect frame(left, top, right, last.y + height + 1);
+		if (!frame.Intersects(updateRect))
+			continue;
+		color.alpha = kCodeShade;
+		SetHighColor(color);
+		FillRect(frame);
+	}
+
+	for (size_t i = 0; i < fQuoteLines.size(); i++) {
+		const Block& line = fQuoteLines[i];
+		float height;
+		float top = PointAt(line.start, &height).y;
+		BPoint last = PointAt(line.end, &height);
+		BRect frame(left, top, right, last.y + height - 1);
+		if (!frame.Intersects(updateRect))
+			continue;
+		color.alpha = kQuoteShade;
+		SetHighColor(color);
+		FillRect(frame);
+		color.alpha = kQuoteBarShade;
+		SetHighColor(color);
+		for (int32 depth = 0; depth < line.depth; depth++) {
+			float x = left + depth * 4;
+			FillRect(BRect(x, frame.top, x + 1, frame.bottom));
+		}
+	}
+
+	PopState();
 }
 
 

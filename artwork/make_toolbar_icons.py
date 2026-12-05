@@ -319,19 +319,21 @@ def icon_open():
 
 def icon_save():
     ic = Icon()
-    body = [(8, 8), (50, 8), (56, 14), (56, 58), (8, 58)]
-    solid(ic, body, front_grad(hexc('#6a8cf0'), hexc('#1a2e90')), hexc('#101c60'))
-    shutter = [(18, 8), (44, 8), (44, 26), (18, 26)]
-    ic.fill(shutter, lin((18, 8), (44, 26), (0, hexc('#ffffff')), (0.5, hexc('#c0c8d8')),
-                         (1, hexc('#7884a0'))))
+    # A bit smaller and lighter than the other objects: a plain floppy disk
+    # is a big, dark square that would weigh more than its neighbors.
+    body = [(11, 12), (47, 12), (53, 18), (53, 55), (11, 55)]
+    solid(ic, body, front_grad(hexc('#a8c0ff'), hexc('#5a78d8')), hexc('#3a50a0'))
+    shutter = [(20, 12), (42, 12), (42, 27), (20, 27)]
+    ic.fill(shutter, lin((20, 12), (42, 27), (0, hexc('#ffffff')), (0.5, hexc('#d8dce6')),
+                         (1, hexc('#a0a8bc'))))
     ic.stroke(shutter, OUTLINE, 2, closed=True)
-    slot = [(34, 12), (40, 12), (40, 22), (34, 22)]
-    ic.fill(slot, hexc('#283050'))
-    label = [(15, 34), (49, 34), (49, 58), (15, 58)]
-    ic.fill(label, front_grad(hexc('#ffffff'), hexc('#dcdcdc'), 34, 58))
+    slot = [(34, 15), (39, 15), (39, 24), (34, 24)]
+    ic.fill(slot, hexc('#5a6480'))
+    label = [(17, 35), (47, 35), (47, 55), (17, 55)]
+    ic.fill(label, front_grad(hexc('#ffffff'), hexc('#e4e4e4'), 35, 55))
     ic.stroke(label, OUTLINE, 2, closed=True)
-    for y in (42, 49):
-        ic.stroke([(21, y), (43, y)], hexc('#e04020'), 3, round_ends='square')
+    for y in (42, 48):
+        ic.stroke([(22, y), (42, y)], hexc('#e86040'), 2, round_ends='square')
     return ic
 
 H_GLYPH = [[(10, 12), (10, 50)], [(30, 12), (30, 50)], [(10, 31), (30, 31)]]
