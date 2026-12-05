@@ -78,6 +78,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	fSavePanel(NULL),
 	fHasRef(false),
 	fQuitAfterSave(false),
+	fLoadFailed(false),
 	fSearchMode(kSearchPlainText),
 	fMatchCase(false),
 	fWrapAround(true),
@@ -136,7 +137,7 @@ MainWindow::MainWindow(BRect frame, const entry_ref* ref)
 	_ApplySettings();
 
 	if (ref != NULL)
-		_Load(*ref);
+		fLoadFailed = _Load(*ref) != B_OK;
 
 	fTextView->MakeFocus(true);
 }

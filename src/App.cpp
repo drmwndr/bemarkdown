@@ -435,6 +435,15 @@ void
 App::_NewWindow(const entry_ref* ref)
 {
 	MainWindow* window = new MainWindow(fNextWindowFrame, ref);
+
+	// A file that could not be opened (not text, too large, or canceled)
+	// gets no window: the user stays in the window they were using.
+	if (ref != NULL && window->LoadFailed()) {
+		window->Lock();
+		window->Quit();
+		return;
+	}
+
 	fWindowCount++;
 	window->Show();
 
