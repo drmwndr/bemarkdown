@@ -998,6 +998,22 @@ MainWindow::_Load(const entry_ref& ref)
 	bool changed = false;
 	std::string fixed;
 	if (!is_valid_utf8(buffer, bytesRead, hasNull)) {
+		// Text in an older encoding never has null bytes; a file that is
+		// not UTF-8 and has them is a program, an image or other binary
+		// data, which no conversion turns into readable text.
+		if (memchr(buffer, '\0', bytesRead) != NULL) {
+			free(buffer);
+			BString text(B_TRANSLATE("\"%name%\" doesn't look like a text "
+				"file, so it was not opened."));
+			text.ReplaceFirst("%name%", ref.name);
+			BAlert* alert = new BAlert(kAppName, text.String(),
+				B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL,
+				B_STOP_ALERT);
+			alert->SetShortcut(0, B_ESCAPE);
+			alert->Go();
+			return B_BAD_DATA;
+		}
+
 		int32 choice = _AskEncoding(ref);
 		if (choice == 0) {
 			free(buffer);

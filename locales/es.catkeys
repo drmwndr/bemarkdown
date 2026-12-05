@@ -1,4 +1,4 @@
-1	Spanish	application/x-vnd.BeMarkDown	1950034085
+1	Spanish	application/x-vnd.BeMarkDown	1070773568
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		Un editor de Markdown para Haiku, inspirado en el diseño de BeOS.
 Authored by: %author%	App		Creado por: %author%
 Made with help from Claude	App		Hecho con ayuda de Claude
@@ -62,6 +62,7 @@ Open	MainWindow		Abrir
 \"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		\"%name%\" no está en UTF-8, la codificación de texto que usa BeMarkDown. Probablemente se escribió con una codificación más antigua.\n\n¿Convertirlo desde la codificación occidental (Windows-1252, Latin-1)? Así las letras acentuadas se muestran correctamente, y el archivo se guarda en UTF-8.\n\nSi se abre tal cual, los caracteres que no se pueden leer se muestran como �.
 Open as it is	MainWindow		Abrir tal cual
 Convert	MainWindow		Convertir
+\"%name%\" doesn't look like a text file, so it was not opened.	MainWindow		\"%name%\" no parece un archivo de texto, así que no se abrió.
 Insert table	TableDialog		Insertar tabla
 Choose the size	TableDialog		Elija el tamaño
 Columns:	TableDialog		Columnas:
