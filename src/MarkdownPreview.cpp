@@ -47,8 +47,8 @@ shifted_offset(int32 offset, const std::vector<RenderedImage>& images,
 MarkdownPreview::MarkdownPreview(const char* name)
 	:
 	BTextView(name),
-	fKeepLineBreaks(true),
-	fRenderedWidth(0)
+	fRenderedWidth(0),
+	fKeepLineBreaks(true)
 {
 	MakeEditable(false);
 	SetStylable(true);
@@ -164,14 +164,14 @@ MarkdownPreview::Render(const char* markdown, int32 length)
 
 	// Quote lines go up to their line break, code blocks to their end.
 	const char* text = Text();
-	int32 length = TextLength();
+	int32 textLength = TextLength();
 	fQuoteLines.clear();
 	for (size_t i = 0; i < rendered.quoteLines.size(); i++) {
 		Block line;
-		line.start = std::min(length, shifted_offset(
+		line.start = std::min(textLength, shifted_offset(
 			rendered.quoteLines[i].offset, rendered.images, removed));
 		line.end = line.start;
-		while (line.end < length && text[line.end] != '\n')
+		while (line.end < textLength && text[line.end] != '\n')
 			line.end++;
 		line.depth = rendered.quoteLines[i].depth;
 		fQuoteLines.push_back(line);
@@ -179,9 +179,9 @@ MarkdownPreview::Render(const char* markdown, int32 length)
 	fCodeBlocks.clear();
 	for (size_t i = 0; i < rendered.codeBlocks.size(); i++) {
 		Block block;
-		block.start = std::min(length, shifted_offset(
+		block.start = std::min(textLength, shifted_offset(
 			rendered.codeBlocks[i].start, rendered.images, removed));
-		block.end = std::min(length, shifted_offset(
+		block.end = std::min(textLength, shifted_offset(
 			rendered.codeBlocks[i].end, rendered.images, removed));
 		// The last line break ends the last line, it isn't a line itself.
 		if (block.end > block.start && text[block.end - 1] == '\n')
