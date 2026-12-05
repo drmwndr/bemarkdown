@@ -1,4 +1,4 @@
-1	Japanese	application/x-vnd.BeMarkDown	1950034085
+1	Japanese	application/x-vnd.BeMarkDown	1070773568
 A Markdown editor for Haiku, inspired by the design of BeOS.	App		BeOS のデザインにならった Haiku 用の Markdown エディター。
 Authored by: %author%	App		作者: %author%
 Made with help from Claude	App		Claude の協力で作成
@@ -67,6 +67,7 @@ Open	MainWindow		開く
 \"%name%\" is not in UTF-8, the text encoding BeMarkDown uses. It was probably written in an older encoding.\n\nConvert it from Western (Windows-1252, Latin-1)? Accented letters are then shown correctly, and the file is saved in UTF-8.\n\nOpened as it is, the characters that can't be read are shown as �.	MainWindow		「%name%」は BeMarkDown が使う文字コード UTF-8 ではありません。古い文字コードで書かれている可能性があります。\n\n西欧言語 (Windows-1252、Latin-1) から変換しますか? 変換するとアクセント付きの文字が正しく表示され、ファイルは UTF-8 で保存されます。\n\nそのまま開くと、読み取れない文字は � と表示されます。
 Open as it is	MainWindow		そのまま開く
 Convert	MainWindow		変換
+\"%name%\" doesn't look like a text file, so it was not opened.	MainWindow		「%name%」はテキストファイルではないようなので、開きませんでした。
 Code block in a language	MainWindow		言語を指定したコードブロック
 No languages found	MainWindow		言語が見つかりません
 Increase indent	MainWindow		インデントを増やす
