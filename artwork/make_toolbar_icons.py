@@ -214,7 +214,7 @@ def front_grad(top, bottom, y0=8, y1=56):
     """Light at the top left, darker at the bottom right."""
     return lin((20, y0), (44, y1), (0, top), (1, bottom))
 
-def solid(ic, poly, front, side, depth=DEPTH, shadow=True):
+def solid(ic, poly, front, side, depth=DEPTH, shadow=True, out_w=OUT_W):
     """A flat convex object (sheet, disk, panel) with some thickness."""
     dx, dy = depth
     if shadow:
@@ -235,7 +235,7 @@ def solid(ic, poly, front, side, depth=DEPTH, shadow=True):
         ic.fill(quad, col)
         ic.stroke(quad, OUTLINE, 2, closed=True)
     ic.fill(poly, front)
-    ic.stroke(poly, OUTLINE, OUT_W, closed=True)
+    ic.stroke(poly, OUTLINE, out_w, closed=True)
 
 def raised(ic, lines, width, front, side, depth=DEPTH, steps=4, shadow=True,
            ends='square'):
@@ -319,20 +319,21 @@ def icon_open():
 
 def icon_save():
     ic = Icon()
-    # A bit smaller and lighter than the other objects: a plain floppy disk
-    # is a big, dark square that would weigh more than its neighbors.
-    body = [(11, 12), (47, 12), (53, 18), (53, 55), (11, 55)]
-    solid(ic, body, front_grad(hexc('#a8c0ff'), hexc('#5a78d8')), hexc('#3a50a0'))
-    shutter = [(20, 12), (42, 12), (42, 27), (20, 27)]
-    ic.fill(shutter, lin((20, 12), (42, 27), (0, hexc('#ffffff')), (0.5, hexc('#d8dce6')),
+    # Thinner outline than the other objects: a floppy disk is one big
+    # square, and a thick outline makes it look heavier than its neighbors.
+    body = [(10, 10), (48, 10), (54, 16), (54, 56), (10, 56)]
+    solid(ic, body, front_grad(hexc('#9ab4ff'), hexc('#4a68d0')), hexc('#34489a'),
+          depth=(2, -2), out_w=2)
+    shutter = [(19, 10), (43, 10), (43, 26), (19, 26)]
+    ic.fill(shutter, lin((19, 10), (43, 26), (0, hexc('#ffffff')), (0.5, hexc('#d8dce6')),
                          (1, hexc('#a0a8bc'))))
     ic.stroke(shutter, OUTLINE, 2, closed=True)
-    slot = [(34, 15), (39, 15), (39, 24), (34, 24)]
+    slot = [(35, 13), (40, 13), (40, 23), (35, 23)]
     ic.fill(slot, hexc('#5a6480'))
-    label = [(17, 35), (47, 35), (47, 55), (17, 55)]
-    ic.fill(label, front_grad(hexc('#ffffff'), hexc('#e4e4e4'), 35, 55))
+    label = [(16, 34), (48, 34), (48, 56), (16, 56)]
+    ic.fill(label, front_grad(hexc('#ffffff'), hexc('#e4e4e4'), 34, 56))
     ic.stroke(label, OUTLINE, 2, closed=True)
-    for y in (42, 48):
+    for y in (42, 49):
         ic.stroke([(22, y), (42, y)], hexc('#e86040'), 2, round_ends='square')
     return ic
 
