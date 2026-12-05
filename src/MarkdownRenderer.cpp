@@ -18,7 +18,6 @@ namespace {
 
 
 static const char* const kBullet = "\xE2\x80\xA2 ";			// "• "
-static const char* const kQuoteBar = "\xE2\x94\x82 ";		// "│ "
 static const char* const kRuleChar = "\xE2\x94\x80";		// "─"
 static const char* const kTableSeparator = " \xE2\x94\x82 ";	// " │ "
 static const char* const kTableCross = "\xE2\x94\xBC";		// "┼"
@@ -43,6 +42,7 @@ struct Renderer {
 	int						pendingBreaks;
 	bool					itemStart;
 	bool					inCodeBlock;
+	size_t					codeStart;
 	bool					keepLineBreaks;
 
 	// A code block with a known language is collected, then written with
@@ -64,6 +64,7 @@ struct Renderer {
 		pendingBreaks(0),
 		itemStart(false),
 		inCodeBlock(false),
+		codeStart(0),
 		keepLineBreaks(true),
 		codeLanguage(NULL),
 		inTable(false),
@@ -100,14 +101,21 @@ struct Renderer {
 		Append(text, strlen(text), flags);
 	}
 
-	// Quote bars and list indentation at the start of a line.
+	// Quote lines and list indentation at the start of a line. The quote
+	// bars aren't text: the preview draws them along the whole line, so
+	// they go on when a long line wraps.
 	void Prefix(bool blankLine)
 	{
-		// Blank lines only get the bars of the quotes they are inside of.
+		// Blank lines only belong to the quotes they are inside of.
 		int bars = blankLine ? blankQuoteDepth : quoteDepth;
-		uint32_t quoteFlags = kSyntaxQuote | kSyntaxMarker;
-		for (int i = 0; i < bars; i++)
-			Append(kQuoteBar, quoteFlags);
+		if (bars > 0) {
+			RenderedQuoteLine line = { (int32_t)result.text.size(), bars };
+			if (!result.quoteLines.empty()
+				&& result.quoteLines.back().offset == line.offset)
+				result.quoteLines.back() = line;
+			else
+				result.quoteLines.push_back(line);
+		}
 		if (blankLine)
 			return;
 
@@ -377,8 +385,10 @@ enter_block(MD_BLOCKTYPE type, void* detail, void* userData)
 
 	switch (type) {
 		case MD_BLOCK_QUOTE:
-			// The bar is written by the line break before the quote's text.
+			// The bar is drawn from the line break before the quote's text.
+			// Quoted text is in italics.
 			renderer.quoteDepth++;
+			renderer.flagStack.push_back(kSyntaxQuote);
 			break;
 
 		case MD_BLOCK_UL:
@@ -444,6 +454,7 @@ enter_block(MD_BLOCKTYPE type, void* detail, void* userData)
 		case MD_BLOCK_CODE:
 		{
 			renderer.Flush();
+			renderer.codeStart = renderer.result.text.size();
 			renderer.inCodeBlock = true;
 			renderer.flagStack.push_back(kSyntaxCode);
 
@@ -495,6 +506,7 @@ leave_block(MD_BLOCKTYPE type, void*, void* userData)
 	switch (type) {
 		case MD_BLOCK_QUOTE:
 			renderer.quoteDepth--;
+			renderer.flagStack.pop_back();
 			renderer.Break(2);
 			break;
 
@@ -512,6 +524,11 @@ leave_block(MD_BLOCKTYPE type, void*, void* userData)
 			if (renderer.codeLanguage != NULL) {
 				renderer.WriteCode();
 				renderer.codeLanguage = NULL;
+			}
+			if (renderer.result.text.size() > renderer.codeStart) {
+				RenderedCodeBlock block = { (int32_t)renderer.codeStart,
+					(int32_t)renderer.result.text.size() };
+				renderer.result.codeBlocks.push_back(block);
 			}
 			// fall through
 		case MD_BLOCK_H:
@@ -640,6 +657,8 @@ render_markdown(const char* text, int32_t length, RenderedMarkdown& result,
 	result.text.clear();
 	result.runs.clear();
 	result.images.clear();
+	result.quoteLines.clear();
+	result.codeBlocks.clear();
 
 	Renderer renderer(result);
 	renderer.keepLineBreaks = keepLineBreaks;

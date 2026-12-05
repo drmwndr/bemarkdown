@@ -50,6 +50,13 @@ private:
 				float			height;
 			};
 
+			struct Block {
+				int32			start;
+				int32			end;
+				int32			depth;
+			};
+
+			void				_DrawBlocks(BRect updateRect);
 			BBitmap*			_LoadImage(const std::string& source);
 			void				_ClearImageCache();
 
@@ -57,6 +64,8 @@ private:
 			BString				fBaseDirectory;
 			std::map<std::string, BBitmap*> fImageCache;
 			std::vector<ShownImage>	fImages;
+			std::vector<Block>	fQuoteLines;
+			std::vector<Block>	fCodeBlocks;
 			float				fRenderedWidth;
 			BString				fMarkdown;
 			bool				fKeepLineBreaks;

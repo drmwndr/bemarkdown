@@ -610,6 +610,7 @@ MainWindow::_BuildFormatMenu()
 		new BMessage(kMsgFormatItalic), 'I'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Strikethrough"),
 		new BMessage(kMsgFormatStrikethrough), 'X', B_SHIFT_KEY));
+	menu->AddSeparatorItem();
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Link"),
 		new BMessage(kMsgFormatLink), 'K'));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Quote"),
@@ -837,6 +838,7 @@ MainWindow::_BuildToolBar()
 		B_TRANSLATE("Italic"));
 	_AddToolButton(layout, "strikethrough", kMsgFormatStrikethrough,
 		B_TRANSLATE("Strikethrough"));
+	layout->AddView(new BSeparatorView(B_VERTICAL));
 	_AddToolButton(layout, "link", kMsgFormatLink, B_TRANSLATE("Link"));
 	_AddToolButton(layout, "quote", kMsgFormatQuote, B_TRANSLATE("Quote"));
 	_AddToolButton(layout, "code", kMsgFormatCode, B_TRANSLATE("Code"));

@@ -30,15 +30,33 @@ struct RenderedImage {
 };
 
 
+// A line of text inside a quote, from offset to its line break, depth
+// quotes deep. The preview draws the quote's bars and background along it.
+struct RenderedQuoteLine {
+	int32_t		offset;
+	int32_t		depth;
+};
+
+
+// The text of a code block, from start to end. The preview draws a
+// background behind it.
+struct RenderedCodeBlock {
+	int32_t		start;
+	int32_t		end;
+};
+
+
 // Markdown rendered as plain text plus style runs, ready to be shown in a
 // styled BTextView: the Markdown symbols are gone, lists get bullets and
-// numbers, quotes get a bar, tables are aligned, and every stretch of text
+// numbers, quotes are listed in quoteLines, tables are aligned, and every stretch of text
 // carries the MarkdownSyntax flags (bold, heading level...) that say how
 // to draw it. Parsing is done by md4c (GitHub flavored Markdown).
 struct RenderedMarkdown {
 	std::string					text;
 	std::vector<RenderedRun>	runs;
 	std::vector<RenderedImage>	images;
+	std::vector<RenderedQuoteLine>	quoteLines;
+	std::vector<RenderedCodeBlock>	codeBlocks;
 };
 
 
