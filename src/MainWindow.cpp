@@ -892,7 +892,7 @@ MainWindow::_AddToolButton(BGroupLayout* layout, const char* iconName,
 	if (target != NULL)
 		button->SetTarget(target);
 
-	int32 size = std::max(16,
+	int32 size = std::max((int32)16,
 		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 
 	BString resourceName("toolbar:");
@@ -932,7 +932,7 @@ MainWindow::_AddMenuArrow(BGroupLayout* layout, uint32 command,
 	button->SetToolTip(tip);
 	tip->ReleaseReference();
 
-	int32 size = std::max(16,
+	int32 size = std::max((int32)16,
 		(int32)roundf(24.0f * be_plain_font->Size() / 12.0f));
 	float spacing = ceilf(be_control_look->DefaultLabelSpacing() * 0.75f);
 	button->SetExplicitSize(BSize(ceilf(size / 2.0f) + spacing,
